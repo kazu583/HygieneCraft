@@ -222,26 +222,35 @@
           </div>
         </div>
 
-        <!-- 1. 冷蔵・冷凍庫 温度チェック -->
+        <!-- 1. 冷蔵・冷凍庫 温度チェック（1〜3回切替対応） -->
         <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
-          <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+          <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
             <div>
               <div class="text-[10px] font-mono font-semibold uppercase tracking-[0.14em] text-slate-400">01 / EQUIPMENT TEMPERATURE</div>
-              <h2 class="text-sm sm:text-base font-bold text-slate-800">冷蔵・冷凍庫 温度チェック</h2>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-sm sm:text-base font-bold text-slate-800">冷蔵・冷凍庫 温度チェック</h2>
+                <span class="text-[11px] text-slate-500" id="dailyTempSlotSummary"></span>
+              </div>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <!-- チェック回数クイック切替（1〜3回） -->
+              <div class="inline-flex items-center rounded-lg border border-slate-300 bg-white p-0.5" role="group" aria-label="1日の温度チェック回数">
+                <button onclick="setTempSlotCount(1)" id="slotCountBtn-1" class="px-2.5 py-1 rounded-md text-xs font-semibold transition">1回</button>
+                <button onclick="setTempSlotCount(2)" id="slotCountBtn-2" class="px-2.5 py-1 rounded-md text-xs font-semibold transition">2回</button>
+                <button onclick="setTempSlotCount(3)" id="slotCountBtn-3" class="px-2.5 py-1 rounded-md text-xs font-semibold transition">3回</button>
+              </div>
               <button onclick="copyPrevDayTemps()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-700 transition">
-                前回記録をコピー
+                前回記録コピー
               </button>
               <button onclick="fillNormalTemps()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
                 標準温度を一括入力
               </button>
             </div>
           </div>
-          <div class="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-3.5" id="tempEquipmentList"></div>
+          <div class="p-4 sm:p-5 grid gap-3.5" id="tempEquipmentList"></div>
         </div>
 
-        <!-- 2. スタッフ出勤時 体温・体調チェック（新規追加） -->
+        <!-- 2. スタッフ出勤時 体温・体調チェック -->
         <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
           <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -310,7 +319,7 @@
               <button onclick="appendNoteTemplate('手指に軽微な切り傷あり。耐水絆創膏＋使い捨て手袋を着用し調理実施。')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition">手指傷・手袋着用対応</button>
               <button onclick="appendNoteTemplate('冷凍庫の霜取り・パッキン清掃を実施し、庫内温度回復を確認。')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition">霜取り・パッキン清掃</button>
             </div>
-            <textarea id="dailyNoteInput" rows="3" oninput="updateDailyMeta('note', this.value)" placeholder="例：冷蔵庫1が朝11.5℃だったため設定温度を調整。1時間後に4.5℃へ戻ったことを確認。食材に異常なし。" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm text-slate-800 focus:outline-none focus:border-slate-700 focus:ring-1 focus:ring-slate-700"></textarea>
+            <textarea id="dailyNoteInput" rows="3" oninput="updateDailyMeta('note', this.value)" placeholder="例：冷蔵庫1が出勤時11.5℃だったため設定温度を調整。1時間後に4.5℃へ戻ったことを確認。食材に異常なし。" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm text-slate-800 focus:outline-none focus:border-slate-700 focus:ring-1 focus:ring-slate-700"></textarea>
 
             <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
               <div class="text-xs text-slate-500" id="dailySavedHint">変更は自動でブラウザに保存されます</div>
@@ -437,7 +446,7 @@
         <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
           <div>
             <div class="text-[10px] font-mono font-semibold uppercase tracking-[0.14em] text-slate-400">STORE PROFILE</div>
-            <h2 class="text-base font-bold text-slate-800">店舗・帳票・体温基準設定</h2>
+            <h2 class="text-base font-bold text-slate-800">店舗・帳票・計測タイミング設定</h2>
           </div>
           <div class="space-y-3">
             <div>
@@ -449,11 +458,29 @@
               <input type="text" id="setManagerName" oninput="saveStoreSettings()" placeholder="例：山田 太郎" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-slate-700" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">冷蔵・冷凍庫 温度計測の回数</label>
-              <select id="setTempSlots" onchange="saveStoreSettings()" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:border-slate-700">
-                <option value="2">1日2回（営業前・営業終了後）※推奨</option>
-                <option value="1">1日1回（始業時のみ）</option>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">冷蔵・冷凍庫 温度チェック回数（1日あたり）</label>
+              <select id="setTempSlots" onchange="saveStoreSettings(); renderSettingsSlotLabelVisibility();" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:border-slate-700">
+                <option value="1">1日1回（出勤時のみ）</option>
+                <option value="2">1日2回（出勤時・退勤時）</option>
+                <option value="3">1日3回（出勤時・中間時・退勤時）</option>
               </select>
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
+              <div class="text-[11px] font-semibold text-slate-600">温度チェックのタイミング名称（自由変更可）</div>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-[10px] text-slate-500 mb-0.5">1回目</label>
+                  <input type="text" id="setSlotLabelAm" oninput="saveStoreSettings()" placeholder="出勤時" class="w-full px-2.5 py-1.5 rounded border border-slate-300 text-xs bg-white focus:outline-none focus:border-slate-700" />
+                </div>
+                <div id="slotLabelMidWrap">
+                  <label class="block text-[10px] text-slate-500 mb-0.5">2回目（3回時）</label>
+                  <input type="text" id="setSlotLabelMid" oninput="saveStoreSettings()" placeholder="中間時" class="w-full px-2.5 py-1.5 rounded border border-slate-300 text-xs bg-white focus:outline-none focus:border-slate-700" />
+                </div>
+                <div id="slotLabelPmWrap">
+                  <label class="block text-[10px] text-slate-500 mb-0.5">最終（2・3回時）</label>
+                  <input type="text" id="setSlotLabelPm" oninput="saveStoreSettings()" placeholder="退勤時" class="w-full px-2.5 py-1.5 rounded border border-slate-300 text-xs bg-white focus:outline-none focus:border-slate-700" />
+                </div>
+              </div>
             </div>
             <div class="grid grid-cols-2 gap-3 pt-1">
               <div>
@@ -664,11 +691,14 @@
 
     function createDefaultState() {
       return {
-        version: 2,
+        version: 3,
         store: {
           name: 'マイ店舗（設定から変更可）',
           manager: '',
-          tempSlots: 2,
+          tempSlots: 3, // 1: 1回, 2: 2回, 3: 3回
+          slotLabelAm: '出勤時',
+          slotLabelMid: '中間時',
+          slotLabelPm: '退勤時',
           feverThreshold: 37.5,
           defaultBodyTemp: 36.5
         },
@@ -680,7 +710,7 @@
         ],
         generalItems: JSON.parse(JSON.stringify(PRESETS.standard.general)),
         ccpItems: JSON.parse(JSON.stringify(PRESETS.standard.ccp)),
-        logs: {} // 'YYYY-MM-DD': { recorder, closed, temps: {}, staffHealth: { [name]: { temp: '36.5', status: 'ok' } }, general: {}, ccp: {}, note: '', updatedAt }
+        logs: {} // 'YYYY-MM-DD': { recorder, closed, temps: { eqId: { am, mid, pm } }, staffHealth: { [name]: { temp, status } }, general: {}, ccp: {}, note, updatedAt }
       };
     }
 
@@ -718,6 +748,30 @@
     function getWeekdayJa(ymd) {
       const days = ['日', '月', '火', '水', '木', '金', '土'];
       return days[parseYmd(ymd).getDay()];
+    }
+
+    // 選択中の温度チェック回数（1〜3回）に応じたスロット定義を返す
+    function getActiveTempSlots() {
+      const count = Math.min(3, Math.max(1, Number(state.store.tempSlots) || 2));
+      const amLabel = (state.store.slotLabelAm || '出勤時').trim();
+      const midLabel = (state.store.slotLabelMid || '中間時').trim();
+      const pmLabel = (state.store.slotLabelPm || '退勤時').trim();
+      const shortOf = (s, fb) => (s ? Array.from(s)[0] : fb);
+
+      if (count === 1) {
+        return [{ key: 'am', label: amLabel, short: shortOf(amLabel, '出') }];
+      }
+      if (count === 3) {
+        return [
+          { key: 'am',  label: amLabel,  short: shortOf(amLabel, '出') },
+          { key: 'mid', label: midLabel, short: shortOf(midLabel, '中') },
+          { key: 'pm',  label: pmLabel,  short: shortOf(pmLabel, '退') }
+        ];
+      }
+      return [
+        { key: 'am', label: amLabel, short: shortOf(amLabel, '出') },
+        { key: 'pm', label: pmLabel, short: shortOf(pmLabel, '退') }
+      ];
     }
 
     function loadState() {
@@ -790,14 +844,15 @@
       let alerts = 0;
       let hasAnyInput = false;
 
-      // 機器温度
+      // 機器温度（アクティブなチェック回数のみ評価）
+      const activeSlots = getActiveTempSlots();
       for (const eq of state.equipments) {
         const t = log.temps?.[eq.id] || {};
-        const slots = state.store.tempSlots === 1 ? ['am'] : ['am', 'pm'];
-        for (const s of slots) {
-          if (t[s] !== '' && t[s] !== undefined && t[s] !== null) {
+        for (const s of activeSlots) {
+          const val = t[s.key];
+          if (val !== '' && val !== undefined && val !== null) {
             hasAnyInput = true;
-            if (isTempValid(eq, t[s]) === false) alerts++;
+            if (isTempValid(eq, val) === false) alerts++;
           }
         }
       }
@@ -946,6 +1001,14 @@
       updateHeaderAndKpis();
     }
 
+    function setTempSlotCount(count) {
+      state.store.tempSlots = count;
+      saveState();
+      renderDailyView();
+      const labels = getActiveTempSlots().map(s => s.label).join('・');
+      showToast(`温度チェックを「1日${count}回（${labels}）」に切り替えました`);
+    }
+
     function renderDailyView() {
       document.getElementById('dailyDateInput').value = currentDate;
       const wd = getWeekdayJa(currentDate);
@@ -981,39 +1044,62 @@
 
       if (log.closed) return;
 
-      // 1. 温度機器カード
-      const twoSlots = state.store.tempSlots !== 1;
+      // 1. 温度機器カード（1〜3回対応）
+      const activeSlots = getActiveTempSlots();
+      const slotCount = activeSlots.length;
+      document.getElementById('dailyTempSlotSummary').textContent = `（${activeSlots.map(s => s.label).join('・')}）`;
+
+      [1, 2, 3].forEach(n => {
+        const btn = document.getElementById(`slotCountBtn-${n}`);
+        if (!btn) return;
+        btn.className = n === slotCount
+          ? 'px-2.5 py-1 rounded-md text-xs font-bold bg-slate-800 text-white transition'
+          : 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-100 transition';
+      });
+
       const tempContainer = document.getElementById('tempEquipmentList');
+      // 3回の場合はカード幅を広めに確保し、1・2回は2列で並べる
+      tempContainer.className = slotCount === 3
+        ? 'p-4 sm:p-5 grid grid-cols-1 xl:grid-cols-2 gap-3.5'
+        : 'p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-3.5';
+
+      const slotGridClass = slotCount === 1
+        ? 'grid-cols-1'
+        : slotCount === 2
+          ? 'grid-cols-1 sm:grid-cols-2'
+          : 'grid-cols-1 sm:grid-cols-3';
+
       tempContainer.innerHTML = state.equipments.map(eq => {
         const eqTemp = log.temps?.[eq.id] || {};
         const isFreezer = eq.type === 'freezer';
         const rangeLabel = `基準: ${eq.min}℃ 〜 ${eq.max}℃`;
 
-        const renderSlot = (slotKey, slotLabel) => {
-          const val = eqTemp[slotKey] ?? '';
+        const renderSlot = (slot) => {
+          const val = eqTemp[slot.key] ?? '';
           const valid = isTempValid(eq, val);
-          let badgeHtml = `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 font-semibold">未入力</span>`;
-          let borderClass = 'border-slate-300';
+          let badgeHtml = `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 font-semibold">未入力</span>`;
+          let borderClass = 'border-slate-300 bg-white';
           if (valid === true) {
-            badgeHtml = `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">適正</span>`;
+            badgeHtml = `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">適正</span>`;
             borderClass = 'border-emerald-400 bg-emerald-50/30';
           } else if (valid === false) {
-            badgeHtml = `<span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-300 font-bold">基準逸脱</span>`;
+            badgeHtml = `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-300 font-bold">逸脱</span>`;
             borderClass = 'border-rose-400 bg-rose-50/40';
           }
+          const btnWidth = slotCount === 3 ? 'w-7' : 'w-9';
           return `
             <div class="space-y-1.5">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-semibold text-slate-600">${slotLabel}</span>
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[11px] font-semibold text-slate-600 truncate">${esc(slot.label)}</span>
                 ${badgeHtml}
               </div>
-              <div class="flex items-center gap-1.5">
-                <button onclick="stepTemp('${eq.id}', '${slotKey}', -0.5)" class="w-9 h-9 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-bold text-slate-700 text-sm transition shrink-0">−</button>
-                <div class="relative flex-1">
-                  <input type="number" step="0.5" value="${esc(val)}" placeholder="${eq.normal}" onchange="setTempValue('${eq.id}', '${slotKey}', this.value)" class="w-full h-9 pl-3 pr-7 rounded-lg border ${borderClass} text-center font-bold text-sm text-slate-800 num focus:outline-none focus:border-slate-700" />
-                  <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 pointer-events-none">℃</span>
+              <div class="flex items-center gap-1">
+                <button onclick="stepTemp('${eq.id}', '${slot.key}', -0.5)" class="${btnWidth} h-9 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-bold text-slate-700 text-sm transition shrink-0">−</button>
+                <div class="relative flex-1 min-w-0">
+                  <input type="number" step="0.5" value="${esc(val)}" placeholder="${eq.normal}" onchange="setTempValue('${eq.id}', '${slot.key}', this.value)" class="w-full h-9 pl-2 pr-5 rounded-lg border ${borderClass} text-center font-bold text-sm text-slate-800 num focus:outline-none focus:border-slate-700" />
+                  <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-400 pointer-events-none">℃</span>
                 </div>
-                <button onclick="stepTemp('${eq.id}', '${slotKey}', 0.5)" class="w-9 h-9 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-bold text-slate-700 text-sm transition shrink-0">＋</button>
+                <button onclick="stepTemp('${eq.id}', '${slot.key}', 0.5)" class="${btnWidth} h-9 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-bold text-slate-700 text-sm transition shrink-0">＋</button>
               </div>
             </div>
           `;
@@ -1028,9 +1114,8 @@
               </div>
               <span class="text-[11px] font-medium text-slate-500 num">${rangeLabel}</span>
             </div>
-            <div class="grid ${twoSlots ? 'grid-cols-2' : 'grid-cols-1'} gap-3">
-              ${renderSlot('am', twoSlots ? '朝（始業時）' : '計測温度')}
-              ${twoSlots ? renderSlot('pm', '夜（終業時）') : ''}
+            <div class="grid ${slotGridClass} gap-2.5">
+              ${activeSlots.map(renderSlot).join('')}
             </div>
           </div>
         `;
@@ -1102,12 +1187,10 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-              <!-- ワンタップ平熱 -->
               <button onclick="quickNormalStaff(${idx})" class="px-2.5 h-9 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition num" title="平熱＋体調良好をワンタップ入力">
                 ${defaultTemp.toFixed(1)}℃ 〇
               </button>
 
-              <!-- 体温ステッパー -->
               <div class="flex items-center gap-1">
                 <button onclick="stepStaffTemp(${idx}, -0.1)" class="w-8 h-9 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-bold text-slate-700 text-sm transition">−</button>
                 <div class="relative w-20">
@@ -1117,7 +1200,6 @@
                 <button onclick="stepStaffTemp(${idx}, 0.1)" class="w-8 h-9 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-bold text-slate-700 text-sm transition">＋</button>
               </div>
 
-              <!-- 体調ボタン -->
               <div class="flex items-center gap-1">
                 <button onclick="setStaffStatus(${idx}, 'ok')" class="${btnBase} ${rec.status === 'ok' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'}">〇 良好</button>
                 <button onclick="setStaffStatus(${idx}, 'ng')" class="${btnBase} ${rec.status === 'ng' ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'}">✕ 不調</button>
@@ -1284,17 +1366,17 @@
 
     function fillNormalTemps() {
       const log = getOrCreateLog(currentDate);
-      const slots = state.store.tempSlots === 1 ? ['am'] : ['am', 'pm'];
+      const activeSlots = getActiveTempSlots();
       for (const eq of state.equipments) {
         if (!log.temps[eq.id]) log.temps[eq.id] = {};
-        for (const s of slots) {
-          log.temps[eq.id][s] = String(eq.normal);
+        for (const s of activeSlots) {
+          log.temps[eq.id][s.key] = String(eq.normal);
         }
       }
       log.updatedAt = new Date().toISOString();
       saveState();
       renderDailyView();
-      showToast('全機器に標準温度を入力しました（実測と異なる箇所は調整してください）');
+      showToast('全機器の選択中タイミングに標準温度を入力しました');
     }
 
     function copyPrevDayTemps() {
@@ -1360,6 +1442,7 @@
     async function copyDailyLineReport() {
       const log = state.logs[currentDate];
       const wd = getWeekdayJa(currentDate);
+      const activeSlots = getActiveTempSlots();
       const lines = [`【HACCP衛生管理 日報】${currentDate}（${wd}）`, `店舗：${state.store.name || '未設定'}`];
       if (!log) {
         lines.push('ステータス：未入力');
@@ -1367,14 +1450,11 @@
         lines.push('ステータス：定休日（休業）');
       } else {
         lines.push(`記録責任者：${log.recorder || '未指定'}`);
-        lines.push('■ 冷蔵・冷凍庫 温度');
+        lines.push(`■ 冷蔵・冷凍庫 温度（1日${activeSlots.length}回）`);
         state.equipments.forEach(eq => {
           const t = log.temps?.[eq.id] || {};
-          if (state.store.tempSlots === 1) {
-            lines.push(`・${eq.name}: ${t.am ? t.am + '℃' : '未'}`);
-          } else {
-            lines.push(`・${eq.name}: 朝 ${t.am ? t.am + '℃' : '未'} / 夜 ${t.pm ? t.pm + '℃' : '未'}`);
-          }
+          const parts = activeSlots.map(s => `${s.label} ${t[s.key] !== undefined && t[s.key] !== '' ? t[s.key] + '℃' : '未'}`);
+          lines.push(`・${eq.name}: ${parts.join(' / ')}`);
         });
         const shEntries = state.staff
           .map(name => ({ name, sh: log.staffHealth?.[name] }))
@@ -1427,13 +1507,14 @@
       document.getElementById('monthlyPicker').value = currentMonth;
       const [y, m] = currentMonth.split('-').map(Number);
       const daysInMonth = new Date(y, m, 0).getDate();
-      const twoSlots = state.store.tempSlots !== 1;
+      const activeSlots = getActiveTempSlots();
+      const multiSlots = activeSlots.length > 1;
       const feverLimit = Number(state.store.feverThreshold) || 37.5;
 
       document.getElementById('reportTitle').textContent = `${y}年${m}月 HACCP衛生管理 実施記録表`;
       document.getElementById('reportStoreName').textContent = state.store.name || '未設定';
       document.getElementById('reportManagerName').textContent = state.store.manager || '未設定';
-      document.getElementById('reportTempTimingLabel').textContent = twoSlots ? '上段：朝（始業時） / 下段：夜（終業時）' : '1日1回（始業時）';
+      document.getElementById('reportTempTimingLabel').textContent = `1日${activeSlots.length}回計測：${activeSlots.map(s => `${s.short}＝${s.label}`).join(' / ')}`;
       document.getElementById('reportFeverLabel').textContent = `発熱アラート基準：${feverLimit.toFixed(1)}℃以上（空欄＝休み）`;
 
       let filledDays = 0;
@@ -1455,35 +1536,34 @@
         </th>`;
       }).join('');
 
-      // 表1：温度管理記録表
+      // 表1：温度管理記録表（1〜3行/機器）
       const tempTable = document.getElementById('monthlyTempTable');
       let tempRows = `<thead><tr>
-        <th class="border border-slate-300 bg-slate-100 text-slate-800 px-2 py-1 text-left" style="width:130px;">機器名（基準℃）</th>
-        ${twoSlots ? `<th class="border border-slate-300 bg-slate-100 text-slate-700 px-1 py-1 text-center" style="width:26px;">時</th>` : ''}
+        <th class="border border-slate-300 bg-slate-100 text-slate-800 px-2 py-1 text-left" style="width:${multiSlots ? '130px' : '156px'};">機器名（基準℃）</th>
+        ${multiSlots ? `<th class="border border-slate-300 bg-slate-100 text-slate-700 px-1 py-1 text-center" style="width:26px;">回</th>` : ''}
         ${dayHeaders}
       </tr></thead><tbody>`;
 
       state.equipments.forEach(eq => {
-        const slots = twoSlots ? [{ k: 'am', l: '朝' }, { k: 'pm', l: '夜' }] : [{ k: 'am', l: '' }];
-        slots.forEach((slot, sIdx) => {
+        activeSlots.forEach((slot, sIdx) => {
           tempRows += `<tr>`;
           if (sIdx === 0) {
-            tempRows += `<td rowspan="${slots.length}" class="border border-slate-300 px-1.5 py-1 text-left font-semibold text-slate-800 bg-slate-50/60">
+            tempRows += `<td rowspan="${activeSlots.length}" class="border border-slate-300 px-1.5 py-1 text-left font-semibold text-slate-800 bg-slate-50/60">
               <div class="leading-tight">${esc(eq.name)}</div>
               <div class="text-[9px] font-normal text-slate-500 num">${eq.min}〜${eq.max}℃</div>
             </td>`;
           }
-          if (twoSlots) {
-            tempRows += `<td class="border border-slate-300 text-center text-[10px] text-slate-600 bg-slate-50/40">${slot.l}</td>`;
+          if (multiSlots) {
+            tempRows += `<td class="border border-slate-300 text-center text-[10px] text-slate-600 bg-slate-50/40" title="${esc(slot.label)}">${esc(slot.short)}</td>`;
           }
           dayList.forEach(x => {
             if (x.log?.closed) {
               if (sIdx === 0) {
-                tempRows += `<td rowspan="${slots.length}" onclick="jumpToDate('${x.ymd}')" class="border border-slate-300 text-center text-slate-400 bg-slate-100/70 cursor-pointer">休</td>`;
+                tempRows += `<td rowspan="${activeSlots.length}" onclick="jumpToDate('${x.ymd}')" class="border border-slate-300 text-center text-slate-400 bg-slate-100/70 cursor-pointer">休</td>`;
               }
               return;
             }
-            const val = x.log?.temps?.[eq.id]?.[slot.k] ?? '';
+            const val = x.log?.temps?.[eq.id]?.[slot.key] ?? '';
             const valid = isTempValid(eq, val);
             const cellStyle = valid === false
               ? 'bg-rose-100 text-rose-700 font-bold'
@@ -1497,7 +1577,6 @@
       tempTable.innerHTML = tempRows;
 
       // 表2：スタッフ出勤時 体温・体調記録表
-      // 当月に記録があるスタッフも含めて列挙
       const staffNamesForMonth = [...state.staff];
       dayList.forEach(x => {
         if (x.log?.staffHealth) {
@@ -1635,16 +1714,14 @@
     function exportMonthlyCsv() {
       const [y, m] = currentMonth.split('-').map(Number);
       const daysInMonth = new Date(y, m, 0).getDate();
-      const twoSlots = state.store.tempSlots !== 1;
+      const activeSlots = getActiveTempSlots();
       const csvEsc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 
       const headers = ['日付', '曜日', '区分', '記録責任者'];
       state.equipments.forEach(eq => {
-        if (twoSlots) {
-          headers.push(`${eq.name}(朝℃)`, `${eq.name}(夜℃)`);
-        } else {
-          headers.push(`${eq.name}(℃)`);
-        }
+        activeSlots.forEach(s => {
+          headers.push(`${eq.name}(${s.label}℃)`);
+        });
       });
       state.staff.forEach(name => headers.push(`体温:${name}(℃)`, `体調:${name}`));
       state.generalItems.forEach(i => headers.push(`一般:${i.short || i.title}`));
@@ -1660,11 +1737,9 @@
         const row = [ymd, getWeekdayJa(ymd), log?.closed ? '定休日' : '営業日', log?.recorder || ''];
         state.equipments.forEach(eq => {
           const t = log?.temps?.[eq.id] || {};
-          if (twoSlots) {
-            row.push(log?.closed ? '' : (t.am ?? ''), log?.closed ? '' : (t.pm ?? ''));
-          } else {
-            row.push(log?.closed ? '' : (t.am ?? ''));
-          }
+          activeSlots.forEach(s => {
+            row.push(log?.closed ? '' : (t[s.key] ?? ''));
+          });
         });
         state.staff.forEach(name => {
           const sh = log?.staffHealth?.[name];
@@ -1692,12 +1767,22 @@
     // ==========================================
     // 6. 設定・カスタマイズ＆ShiftCraft連携
     // ==========================================
+    function renderSettingsSlotLabelVisibility() {
+      const count = Number(document.getElementById('setTempSlots').value) || 2;
+      document.getElementById('slotLabelMidWrap').classList.toggle('opacity-40', count < 3);
+      document.getElementById('slotLabelPmWrap').classList.toggle('opacity-40', count < 2);
+    }
+
     function renderSettingsView() {
       document.getElementById('setStoreName').value = state.store.name || '';
       document.getElementById('setManagerName').value = state.store.manager || '';
       document.getElementById('setTempSlots').value = String(state.store.tempSlots || 2);
+      document.getElementById('setSlotLabelAm').value = state.store.slotLabelAm || '出勤時';
+      document.getElementById('setSlotLabelMid').value = state.store.slotLabelMid || '中間時';
+      document.getElementById('setSlotLabelPm').value = state.store.slotLabelPm || '退勤時';
       document.getElementById('setFeverThreshold').value = state.store.feverThreshold ?? 37.5;
       document.getElementById('setDefaultBodyTemp').value = state.store.defaultBodyTemp ?? 36.5;
+      renderSettingsSlotLabelVisibility();
 
       const chipEl = document.getElementById('staffChipList');
       chipEl.innerHTML = state.staff.length
@@ -1772,6 +1857,9 @@
       state.store.name = document.getElementById('setStoreName').value.trim();
       state.store.manager = document.getElementById('setManagerName').value.trim();
       state.store.tempSlots = Number(document.getElementById('setTempSlots').value) || 2;
+      state.store.slotLabelAm = document.getElementById('setSlotLabelAm').value.trim() || '出勤時';
+      state.store.slotLabelMid = document.getElementById('setSlotLabelMid').value.trim() || '中間時';
+      state.store.slotLabelPm = document.getElementById('setSlotLabelPm').value.trim() || '退勤時';
       const feverVal = parseFloat(document.getElementById('setFeverThreshold').value);
       const defBodyVal = parseFloat(document.getElementById('setDefaultBodyTemp').value);
       state.store.feverThreshold = Number.isNaN(feverVal) ? 37.5 : feverVal;
@@ -1938,7 +2026,7 @@
     }
 
     function loadDemoData() {
-      if (!confirm('今日を含む直近7日間のサンプル衛生記録（スタッフ体温含む）を投入しますか？（該当日の既存データは上書きされます）')) return;
+      if (!confirm('今日を含む直近7日間のサンプル衛生記録（温度・スタッフ体温含む）を投入しますか？（該当日の既存データは上書きされます）')) return;
       const today = parseYmd(getTodayYmd());
       for (let i = 6; i >= 0; i--) {
         const d = new Date(today);
@@ -1951,17 +2039,18 @@
         const temps = {};
         state.equipments.forEach((eq, idx) => {
           const jitterAm = ((i + idx) % 3 - 1) * 0.5;
+          const jitterMid = ((i + idx + 2) % 3 - 1) * 0.5;
           const jitterPm = ((i + idx + 1) % 3 - 1) * 0.5;
           const abnormal = (i === 2 && idx === 0);
           temps[eq.id] = {
             am: String(abnormal ? Number(eq.max) + 1.5 : Number(eq.normal) + jitterAm),
+            mid: String(Number(eq.normal) + jitterMid),
             pm: String(Number(eq.normal) + jitterPm)
           };
         });
 
         const staffHealth = {};
         state.staff.forEach((name, sIdx) => {
-          // たまに休みの人を作る
           if (sIdx === state.staff.length - 1 && i % 2 === 1 && state.staff.length >= 3) return;
           const feverSample = (i === 4 && sIdx === 1);
           const bodyTemp = feverSample ? '37.6' : (36.3 + ((i + sIdx) % 4) * 0.1).toFixed(1);
@@ -1977,7 +2066,7 @@
         state.ccpItems.forEach(item => ccp[item.id] = 'ok');
 
         let note = '';
-        if (i === 2) note = '納品搬入時の扉開閉により朝のみ基準超え。1時間後に再計測し4.5℃へ復帰を確認。食材異常なし。';
+        if (i === 2) note = '納品搬入時の扉開閉により出勤時のみ基準超え。1時間後に再計測し4.5℃へ復帰を確認。食材異常なし。';
         if (i === 4 && state.staff.length >= 2) note = `${state.staff[1]}に37.6℃の発熱あり。出勤停止とし別スタッフへシフト調整。`;
 
         state.logs[ymd] = {
@@ -1993,7 +2082,7 @@
       }
       saveState();
       switchTab('monthly');
-      showToast('直近7日間のサンプル記録（体温含む）を投入しました');
+      showToast('直近7日間のサンプル記録（体温・3回温度含む）を投入しました');
     }
 
     function resetAllData() {
