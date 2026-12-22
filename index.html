@@ -1,0 +1,1708 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HygieneCraft | 飲食店向け HACCP衛生管理・温度＆清掃記録</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-canvas: #F8FAFC;
+      --surface: #FFFFFF;
+      --ink-primary: #1E293B;
+      --ink-secondary: #475569;
+      --border-subtle: #E2E8F0;
+    }
+    body {
+      font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+    .num {
+      font-family: 'Inter', sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    .subtle-grid {
+      background-image: radial-gradient(rgba(203, 213, 225, 0.16) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    /* タブ・ボタンのタップ操作最適化 */
+    button, input, select, textarea {
+      touch-action: manipulation;
+    }
+    /* スクロールバー非表示（ナビ用） */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* 印刷専用スタイル（A4横・HACCP月間記録表） */
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 8mm;
+      }
+      body {
+        background: #FFFFFF !important;
+        color: #0F172A !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        font-size: 9px !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      #printReportArea {
+        display: block !important;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: none !important;
+      }
+      table.haccp-print-table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        table-layout: fixed !important;
+      }
+      table.haccp-print-table th,
+      table.haccp-print-table td {
+        border: 1px solid #64748B !important;
+        padding: 2px 1px !important;
+        text-align: center !important;
+        font-size: 8px !important;
+        line-height: 1.2 !important;
+        word-break: break-all;
+      }
+      .page-break-before {
+        page-break-before: always;
+      }
+      tr {
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-slate-700 selection:text-white">
+
+  <!-- シリーズ共通ナビゲーション（印刷非表示） -->
+  <nav class="no-print bg-[#172030] border-b border-slate-700/80 text-slate-300 text-[11px]">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 h-9 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap py-1" id="topSeriesNav"></div>
+      <div class="hidden md:flex items-center gap-1.5 text-[10px] text-slate-400 shrink-0">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+        <span>端末自動保存ON</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- アプリヘッダー（印刷非表示） -->
+  <header class="no-print bg-[#1E293B]/95 backdrop-blur-md text-white sticky top-0 z-30 border-b border-slate-700/80">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-emerald-500 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <polyline points="9 12 11 14 15 10"></polyline>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-sm sm:text-base tracking-tight text-white">HygieneCraft</h1>
+            <span class="hidden sm:inline-block text-[10px] font-medium tracking-wider uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">HACCP</span>
+          </div>
+          <p class="text-[11px] text-slate-300 leading-none mt-0.5" id="headerStoreSubtitle">HACCP衛生・温度・清掃記録ツール</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="copyDailyLineReport()" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-700/70 hover:bg-slate-700 border border-slate-600 text-xs text-slate-100 font-medium transition" title="今日の衛生記録をLINE共有用テキストとしてコピー">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <span>日報コピー</span>
+        </button>
+        <button onclick="printMonthlyReport()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold transition shadow-sm">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+          </svg>
+          <span>A4帳票印刷</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインタブナビ（印刷非表示） -->
+  <div class="no-print bg-[#243247] text-white border-b border-slate-600/60 subtle-grid">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-4 pb-0">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div class="grid grid-cols-3 gap-2 sm:gap-3 w-full sm:w-auto">
+          <div class="bg-[#2C3C54]/80 border border-slate-600/60 rounded-lg px-3 py-2">
+            <div class="text-[10px] text-slate-300">今月の記録日数</div>
+            <div class="text-sm sm:text-base font-bold text-white num" id="kpiMonthDays">0 / 31日</div>
+          </div>
+          <div class="bg-[#2C3C54]/80 border border-slate-600/60 rounded-lg px-3 py-2">
+            <div class="text-[10px] text-slate-300">今月の異常・逸脱</div>
+            <div class="text-sm sm:text-base font-bold text-emerald-300 num" id="kpiMonthAlerts">0 件</div>
+          </div>
+          <div class="bg-[#2C3C54]/80 border border-slate-600/60 rounded-lg px-3 py-2">
+            <div class="text-[10px] text-slate-300">本日の進捗</div>
+            <div class="text-sm sm:text-base font-bold text-white num" id="kpiTodayStatus">未入力</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- タブ切替 -->
+      <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+        <button onclick="switchTab('daily')" id="tabBtn-daily" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-lg border-t border-x transition whitespace-nowrap">
+          毎日の記録入力
+        </button>
+        <button onclick="switchTab('monthly')" id="tabBtn-monthly" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-lg border-t border-x transition whitespace-nowrap">
+          月間一覧・A4帳票
+        </button>
+        <button onclick="switchTab('settings')" id="tabBtn-settings" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-lg border-t border-x transition whitespace-nowrap">
+          設備・項目・設定
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- メインコンテンツ -->
+  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1">
+
+    <!-- ===================================== -->
+    <!-- タブ1：毎日の記録入力（スマホ最速UX） -->
+    <!-- ===================================== -->
+    <section id="tabPanel-daily" class="no-print space-y-5">
+
+      <!-- 日付・担当者コントロールバー -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-center gap-2">
+          <button onclick="shiftDate(-1)" class="w-9 h-9 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 transition" aria-label="前日">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <input type="date" id="dailyDateInput" onchange="onDateChange(this.value)" class="px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-bold text-slate-800 num bg-white focus:outline-none focus:border-slate-700" />
+          <button onclick="shiftDate(1)" class="w-9 h-9 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 transition" aria-label="翌日">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+          <button onclick="goToday()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">今日</button>
+          <span id="dailyWeekdayBadge" class="text-xs font-bold px-2 py-1 rounded bg-slate-100 text-slate-700"></span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex items-center gap-2 flex-1 sm:flex-none">
+            <label for="dailyRecorderSelect" class="text-xs font-semibold text-slate-600 whitespace-nowrap">記録者</label>
+            <select id="dailyRecorderSelect" onchange="updateDailyMeta('recorder', this.value)" class="flex-1 sm:w-40 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-slate-700"></select>
+          </div>
+          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer select-none">
+            <input type="checkbox" id="dailyClosedCheck" onchange="toggleClosedDay(this.checked)" class="w-4 h-4 accent-slate-800" />
+            <span>定休日（休業）</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 休業日バナー -->
+      <div id="closedDayNotice" class="hidden bg-slate-100 border border-slate-300 rounded-xl p-6 text-center space-y-2">
+        <div class="text-sm font-bold text-slate-700">この日は「定休日（休業）」として記録されています</div>
+        <p class="text-xs text-slate-500">月間帳票には「休」と表示されます。入力を行う場合は右上の「定休日（休業）」のチェックを外してください。</p>
+      </div>
+
+      <!-- 日次入力フォーム本体 -->
+      <div id="dailyInputBody" class="space-y-5">
+
+        <!-- 異常アラートバナー -->
+        <div id="dailyAlertBanner" class="hidden bg-rose-50 border border-rose-200 rounded-xl p-4 flex items-start gap-3">
+          <svg class="w-5 h-5 text-rose-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <div class="text-xs text-rose-900 leading-relaxed">
+            <div class="font-bold mb-0.5" id="dailyAlertTitle">基準温度の逸脱または衛生チェック「否」が検出されています</div>
+            <p id="dailyAlertDetail">保健所のHACCP記録では、異常が発生した際の「原因・対処内容（改善措置）」の記入が必須です。ページ下部の特記事項・改善措置メモに記録してください。</p>
+          </div>
+        </div>
+
+        <!-- 1. 冷蔵・冷凍庫 温度チェック -->
+        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
+          <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-[10px] font-mono font-semibold uppercase tracking-[0.14em] text-slate-400">01 / TEMPERATURE LOG</div>
+              <h2 class="text-sm sm:text-base font-bold text-slate-800">冷蔵・冷凍庫 温度チェック</h2>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="copyPrevDayTemps()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-700 transition">
+                前回記録をコピー
+              </button>
+              <button onclick="fillNormalTemps()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+                標準温度を一括入力
+              </button>
+            </div>
+          </div>
+          <div class="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-3.5" id="tempEquipmentList"></div>
+        </div>
+
+        <!-- 2. 一般衛生管理チェック -->
+        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
+          <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-[10px] font-mono font-semibold uppercase tracking-[0.14em] text-slate-400">02 / GENERAL HYGIENE</div>
+              <h2 class="text-sm sm:text-base font-bold text-slate-800">一般衛生管理・清掃・従業員健康チェック</h2>
+            </div>
+            <button onclick="markAllChecks('general', 'ok')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+              すべて「良（〇）」にする
+            </button>
+          </div>
+          <div class="divide-y divide-slate-100" id="generalCheckList"></div>
+        </div>
+
+        <!-- 3. 重要管理（調理メニュー別 温度・加熱管理） -->
+        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
+          <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-[10px] font-mono font-semibold uppercase tracking-[0.14em] text-slate-400">03 / CRITICAL CONTROL POINTS</div>
+              <h2 class="text-sm sm:text-base font-bold text-slate-800">重要管理チェック（調理温度・加熱・冷却）</h2>
+            </div>
+            <button onclick="markAllChecks('ccp', 'ok')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+              すべて「良（〇）」にする
+            </button>
+          </div>
+          <div class="divide-y divide-slate-100" id="ccpCheckList"></div>
+        </div>
+
+        <!-- 4. 特記事項・異常発生時の改善措置（是正記録） -->
+        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
+          <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-[10px] font-mono font-semibold uppercase tracking-[0.14em] text-slate-400">04 / CORRECTIVE ACTION &amp; NOTES</div>
+              <h2 class="text-sm sm:text-base font-bold text-slate-800">特記事項・異常発生時の改善措置メモ</h2>
+            </div>
+            <span class="text-[11px] text-slate-500">問題なしの場合は空欄でOK</span>
+          </div>
+          <div class="p-4 sm:p-5 space-y-3">
+            <div class="flex flex-wrap gap-1.5">
+              <span class="text-[11px] text-slate-500 py-1 mr-1">定型文挿入:</span>
+              <button onclick="appendNoteTemplate('扉開閉による一時的な温度上昇。1時間後に再計測し基準値内を確認。')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition">一時的温度上昇・再計測OK</button>
+              <button onclick="appendNoteTemplate('食材に異臭・変色を確認したため使用を中止し廃棄、業者へ連絡。')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition">受入不良・廃棄対応</button>
+              <button onclick="appendNoteTemplate('手指に軽微な切り傷あり。耐水絆創膏＋使い捨て手袋を着用し調理実施。')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition">手指傷・手袋着用対応</button>
+              <button onclick="appendNoteTemplate('冷凍庫の霜取り・パッキン清掃を実施し、庫内温度回復を確認。')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition">霜取り・パッキン清掃</button>
+            </div>
+            <textarea id="dailyNoteInput" rows="3" oninput="updateDailyMeta('note', this.value)" placeholder="例：冷蔵庫1が朝11.5℃だったため設定温度を調整。1時間後に4.5℃へ戻ったことを確認。食材に異常なし。" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm text-slate-800 focus:outline-none focus:border-slate-700 focus:ring-1 focus:ring-slate-700"></textarea>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+              <div class="text-xs text-slate-500" id="dailySavedHint">変更は自動でブラウザに保存されます</div>
+              <div class="flex items-center gap-2">
+                <button onclick="copyDailyLineReport()" class="sm:hidden px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold">日報コピー</button>
+                <button onclick="completeTodayAndNotify()" class="px-5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition flex items-center gap-1.5">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>本日の記録を確認完了</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================================== -->
+    <!-- タブ2：月間一覧・A4帳票印刷           -->
+    <!-- ===================================== -->
+    <section id="tabPanel-monthly" class="hidden space-y-5">
+
+      <!-- 月選択・アクションバー（印刷非表示） -->
+      <div class="no-print bg-white rounded-xl border border-slate-200 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button onclick="shiftMonth(-1)" class="w-9 h-9 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <input type="month" id="monthlyPicker" onchange="onMonthChange(this.value)" class="px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-bold text-slate-800 num bg-white focus:outline-none focus:border-slate-700" />
+          <button onclick="shiftMonth(1)" class="w-9 h-9 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="exportMonthlyCsv()" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+            CSV出力
+          </button>
+          <button onclick="printMonthlyReport()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            <span>A4横で印刷 / PDF保存</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 印刷対象レポートエリア -->
+      <div id="printReportArea" class="bg-white rounded-xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-5">
+
+        <!-- 帳票ヘッダー -->
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b-2 border-slate-800 pb-3">
+          <div>
+            <div class="text-[10px] font-semibold tracking-wider text-slate-500">HACCPの考え方を取り入れた衛生管理</div>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight" id="reportTitle">衛生管理 実施記録表</h2>
+            <div class="text-xs text-slate-600 mt-1 flex flex-wrap gap-x-4 gap-y-0.5">
+              <span>店舗名：<strong id="reportStoreName" class="text-slate-900">未設定</strong></span>
+              <span>食品衛生責任者：<strong id="reportManagerName" class="text-slate-900">未設定</strong></span>
+              <span class="num">記録率：<strong id="reportCompletionRate" class="text-slate-900">0%</strong></span>
+            </div>
+          </div>
+          <!-- 確認印欄 -->
+          <div class="flex border border-slate-400 text-[10px] text-slate-700">
+            <div class="w-16 text-center border-r border-slate-400">
+              <div class="bg-slate-100 border-b border-slate-400 py-0.5 font-semibold">責任者印</div>
+              <div class="h-11"></div>
+            </div>
+            <div class="w-16 text-center">
+              <div class="bg-slate-100 border-b border-slate-400 py-0.5 font-semibold">店長確認</div>
+              <div class="h-11"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 凡例 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+          <div>凡例：<strong>〇</strong>＝良好・基準内 ／ <strong class="text-rose-600">✕</strong>＝不良・基準逸脱（下部特記事項へ記入） ／ <strong>ー</strong>＝対象外 ／ <strong>休</strong>＝定休日</div>
+          <div class="no-print text-slate-500">※日付セルをクリックすると、その日の入力画面へ移動できます</div>
+        </div>
+
+        <!-- 表1：温度管理記録表（1〜31日） -->
+        <div>
+          <h3 class="text-xs font-bold text-slate-800 mb-1.5 flex items-center justify-between">
+            <span>1. 冷蔵・冷凍庫 温度記録（単位：℃）</span>
+            <span class="text-[10px] font-normal text-slate-500" id="reportTempTimingLabel"></span>
+          </h3>
+          <div class="overflow-x-auto">
+            <table class="haccp-print-table w-full text-[11px] border-collapse border border-slate-300" id="monthlyTempTable"></table>
+          </div>
+        </div>
+
+        <!-- 表2：一般衛生管理＆重要管理チェック表（1〜31日） -->
+        <div>
+          <h3 class="text-xs font-bold text-slate-800 mb-1.5">2. 一般衛生管理・重要管理 実施記録</h3>
+          <div class="overflow-x-auto">
+            <table class="haccp-print-table w-full text-[11px] border-collapse border border-slate-300" id="monthlyCheckTable"></table>
+          </div>
+        </div>
+
+        <!-- 表3：特記事項・異常発生時の改善措置（是正記録） -->
+        <div>
+          <h3 class="text-xs font-bold text-slate-800 mb-1.5">3. 特記事項・問題発生時の対処（改善措置記録）</h3>
+          <div id="monthlyNotesBox" class="border border-slate-300 rounded-lg overflow-hidden text-xs"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================================== -->
+    <!-- タブ3：設備・チェック項目・設定       -->
+    <!-- ===================================== -->
+    <section id="tabPanel-settings" class="no-print hidden space-y-6">
+
+      <!-- 店舗基本情報 & ShiftCraft連携 -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
+          <div>
+            <div class="text-[10px] font-mono font-semibold uppercase tracking-[0.14em] text-slate-400">STORE PROFILE</div>
+            <h2 class="text-base font-bold text-slate-800">店舗・帳票基本設定</h2>
+          </div>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">店舗名（A4帳票の見出しに表示）</label>
+              <input type="text" id="setStoreName" oninput="saveStoreSettings()" placeholder="例：トラットリア・クラフト" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-slate-700" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">食品衛生責任者 氏名</label>
+              <input type="text" id="setManagerName" oninput="saveStoreSettings()" placeholder="例：山田 太郎" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-slate-700" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">温度計測の回数</label>
+              <select id="setTempSlots" onchange="saveStoreSettings()" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:border-slate-700">
+                <option value="2">1日2回（営業前・営業終了後）※推奨</option>
+                <option value="1">1日1回（始業時のみ）</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 記録者（スタッフ）管理 ＋ ShiftCraft連携 -->
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4 flex flex-col justify-between">
+          <div class="space-y-3.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-[10px] font-mono font-semibold uppercase tracking-[0.14em] text-slate-400">STAFF / RECORDERS</div>
+                <h2 class="text-base font-bold text-slate-800">記録者（スタッフ）リスト</h2>
+              </div>
+              <button onclick="importStaffFromShiftCraft()" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold transition">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                <span>ShiftCraftから引用</span>
+              </button>
+            </div>
+            <p class="text-xs text-slate-500">同じブラウザで ShiftCraft を使っていれば、登録スタッフ名をワンクリックで取り込めます。</p>
+            <div class="flex gap-2">
+              <input type="text" id="newStaffNameInput" placeholder="スタッフ名を追加（例：佐藤）" onkeydown="if(event.key==='Enter')addStaffMember()" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-slate-700" />
+              <button onclick="addStaffMember()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition">追加</button>
+            </div>
+            <div id="staffChipList" class="flex flex-wrap gap-2 pt-1"></div>
+          </div>
+          <div id="shiftSyncStatus" class="text-[11px] text-slate-500 pt-2 border-t border-slate-100"></div>
+        </div>
+      </div>
+
+      <!-- 冷蔵・冷凍機器マスタ -->
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-[10px] font-mono font-semibold uppercase tracking-[0.14em] text-slate-400">EQUIPMENT MASTER</div>
+            <h2 class="text-base font-bold text-slate-800">冷蔵・冷凍機器と管理基準温度</h2>
+          </div>
+          <button onclick="addEquipment()" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition">＋ 機器を追加</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 bg-slate-50">
+                <th class="py-2 px-3">機器名称</th>
+                <th class="py-2 px-3 w-28">種別</th>
+                <th class="py-2 px-3 w-28">下限 (℃)</th>
+                <th class="py-2 px-3 w-28">上限 (℃)</th>
+                <th class="py-2 px-3 w-28">標準値 (℃)</th>
+                <th class="py-2 px-3 w-16 text-center">操作</th>
+              </tr>
+            </thead>
+            <tbody id="settingsEquipmentBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- チェック項目カスタマイズ & 業態プリセット -->
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-[10px] font-mono font-semibold uppercase tracking-[0.14em] text-slate-400">HACCP CHECKLIST</div>
+            <h2 class="text-base font-bold text-slate-800">一般衛生管理・重要管理チェック項目</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] text-slate-500 mr-1">業態プリセット適用:</span>
+            <button onclick="applyPreset('standard')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">一般飲食店</button>
+            <button onclick="applyPreset('cafe')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">カフェ・製菓</button>
+            <button onclick="applyPreset('izakaya')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">居酒屋・焼鳥</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- 一般衛生 -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-slate-700">一般衛生管理（7項目ベース）</h3>
+              <button onclick="addCheckItem('general')" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800">＋ 項目追加</button>
+            </div>
+            <div id="settingsGeneralList" class="space-y-2"></div>
+          </div>
+          <!-- 重要管理 -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-slate-700">重要管理（調理温度・グループ別）</h3>
+              <button onclick="addCheckItem('ccp')" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800">＋ 項目追加</button>
+            </div>
+            <div id="settingsCcpList" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- データ管理・バックアップ -->
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
+        <div>
+          <div class="text-[10px] font-mono font-semibold uppercase tracking-[0.14em] text-slate-400">DATA MANAGEMENT</div>
+          <h2 class="text-base font-bold text-slate-800">個別バックアップ・サンプルデータ</h2>
+          <p class="text-xs text-slate-500 mt-0.5">CraftPortalの一括バックアップにも自動で含まれます（保存キー：<code class="font-mono bg-slate-100 px-1 rounded text-slate-700">hygienecraft_data_v1</code>）。</p>
+        </div>
+        <div class="flex flex-wrap gap-2.5">
+          <button onclick="exportSingleJson()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition">
+            JSON書き出し（バックアップ）
+          </button>
+          <label class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer">
+            JSON読み込み（復元）
+            <input type="file" accept=".json,application/json" class="hidden" onchange="importSingleJson(event)" />
+          </label>
+          <button onclick="loadDemoData()" class="px-4 py-2 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold transition">
+            直近7日間のサンプル記録を入れる
+          </button>
+          <button onclick="resetAllData()" class="px-4 py-2 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 text-xs font-semibold transition ml-auto">
+            全データを初期化
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-lg bg-slate-800 text-white text-xs font-medium shadow-xl border border-slate-600"></div>
+
+  <!-- フッター（シリーズ共通リンク・印刷非表示） -->
+  <footer class="no-print border-t border-slate-200 bg-white mt-8">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 space-y-3">
+      <div class="flex flex-wrap items-center gap-2 text-xs" id="footerSeriesNav"></div>
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1 text-[11px] text-slate-500 pt-2 border-t border-slate-100">
+        <div class="font-medium text-slate-700">HygieneCraft &mdash; Restaurant Operations Suite</div>
+        <div>同ブラウザ内で CraftPortal 一括バックアップ・ShiftCraft スタッフ連携に対応</div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // ==========================================
+    // 1. シリーズ共通定義・定数
+    // ==========================================
+    const STORAGE_KEY = 'hygienecraft_data_v1';
+    const SHIFTCRAFT_KEY = 'shiftcraft_v4_data';
+
+    const SERIES_TOOLS = [
+      { id: 'portal',       name: 'CraftPortal',     label: 'ポータル',       url: 'https://kazu583.github.io/CraftPortal/',      current: false },
+      { id: 'chefcost',     name: 'ChefCost AI',     label: '原価・レシピ',   url: 'https://kazu583.github.io/ChefCost-AI/',      current: false },
+      { id: 'menucraft',    name: 'MenuCraft AI',    label: 'メニュー表',     url: 'https://kazu583.github.io/MenuCraft-AI-PRO/', current: false },
+      { id: 'shiftcraft',   name: 'ShiftCraft',      label: 'シフト・人件費', url: 'https://kazu583.github.io/ShiftCraft/',       current: false },
+      { id: 'profitcraft',  name: 'ProfitCraft',     label: '予算・売上管理', url: 'https://kazu583.github.io/ProfitCraft/',      current: false },
+      { id: 'hygienecraft', name: 'HygieneCraft',    label: 'HACCP衛生管理',  url: 'https://kazu583.github.io/HygieneCraft/',     current: true  }
+    ];
+
+    const PRESETS = {
+      standard: {
+        general: [
+          { id: 'g1', short: '原材料受入', title: '原材料の受入確認', desc: '外観・におい・消費期限・包装破損・納品温度に異常がないか' },
+          { id: 'g2', short: '庫内温度',   title: '冷蔵・冷凍庫の温度確認', desc: '冷蔵10℃以下・冷凍-15℃以下を維持し、詰込み過ぎていないか' },
+          { id: 'g3', short: '交差汚染',   title: '交差汚染・二次汚染の防止', desc: '生肉・魚用と野菜用のまな板・包丁を使い分け、保管も分離しているか' },
+          { id: 'g4', short: '器具洗浄',   title: '器具・調理台の洗浄消毒', desc: '使用後の洗浄・次亜塩素酸/アルコール消毒・乾燥を徹底したか' },
+          { id: 'g5', short: 'トイレ清掃', title: 'トイレの洗浄・消毒', desc: '便座・ドアノブ・手洗い場を専用清掃具で消毒し、手洗い液を補充したか' },
+          { id: 'g6', short: '健康・手洗', title: '従業員の健康管理・手洗い', desc: '下痢・嘔吐・発熱・手指の傷がないか、衛生的な服装と正しい手洗いを実施' },
+          { id: 'g7', short: '排水・ゴミ', title: 'グリストラップ・ゴミ管理', desc: '排水溝・蓋付きゴミ箱を清潔に保ち、害虫・ねずみの痕跡がないか' }
+        ],
+        ccp: [
+          { id: 'c1', short: '①非加熱冷蔵', title: '第1G：非加熱・冷蔵提供（サラダ・冷菜等）', desc: '提供直前まで10℃以下で冷蔵保管し、素手で直接触れない' },
+          { id: 'c2', short: '②加熱提供',   title: '第2G：加熱してすぐ提供（焼物・揚物等）', desc: '中心部まで十分に加熱（75℃1分以上目安・肉汁透明・揚げ時間確認）' },
+          { id: 'c3', short: '③冷却再加熱', title: '第3G：加熱後冷却・再加熱（ソース・煮込み等）', desc: '小分けで速やかに冷却し冷蔵保存。再加熱時は沸騰・中心部まで十分加熱' }
+        ]
+      },
+      cafe: {
+        general: [
+          { id: 'g1', short: '原材料受入', title: '乳製品・生鮮食材の受入確認', desc: '牛乳・生クリーム・卵・果物の鮮度、期限、配送温度を確認' },
+          { id: 'g2', short: '庫内温度',   title: '冷蔵・冷凍庫・ショーケース温度', desc: 'ショーケース・冷蔵庫10℃以下、冷凍庫-15℃以下を維持' },
+          { id: 'g3', short: 'アレルゲン', title: 'アレルゲン・交差汚染防止', desc: 'ナッツ・小麦・卵などの器具混入防止と分離保管' },
+          { id: 'g4', short: 'マシン洗浄', title: 'エスプレッソ・製氷機・器具消毒', desc: 'スチームノズル・ミルクピッチャー・氷スコップの洗浄消毒' },
+          { id: 'g5', short: 'トイレ清掃', title: '客席・トイレの洗浄消毒', desc: 'トイレ・ドアノブ・テーブルの除菌清掃と備品補充' },
+          { id: 'g6', short: '健康・手洗', title: 'スタッフ健康確認・手洗い', desc: '体調不良・手指の傷なし、身だしなみと手洗い消毒の実施' },
+          { id: 'g7', short: '排水・ゴミ', title: '排水溝・廃棄物管理', desc: 'シンク排水溝の清掃、ゴミ箱の密閉・防虫確認' }
+        ],
+        ccp: [
+          { id: 'c1', short: '①冷蔵生菓子', title: '第1G：生菓子・サンドイッチ・冷製ドリンク', desc: '10℃以下で冷蔵管理し、消費期限内のみ提供' },
+          { id: 'c2', short: '②焼成加熱',   title: '第2G：焼成・トースト・ホットフード', desc: '規定温度・焼成時間で中心部まで十分に加熱して提供' },
+          { id: 'c3', short: '③クリーム冷却', title: '第3G：カスタード・仕込みソース冷却管理', desc: '加熱後は氷水等で速やかに10℃以下へ急冷し日付ラベル管理' }
+        ]
+      },
+      izakaya: {
+        general: [
+          { id: 'g1', short: '鮮魚肉受入', title: '肉・鮮魚・野菜の受入確認', desc: '納品時の品温・鮮度・異臭・賞味期限・包装状態を確認' },
+          { id: 'g2', short: '庫内温度',   title: '冷蔵・冷凍・ネタケース温度', desc: '生食用ネタケースは5℃以下、冷蔵10℃以下、冷凍-15℃以下を確認' },
+          { id: 'g3', short: '生肉魚分離', title: '生肉・鮮魚の交差汚染防止', desc: '生肉用（赤）・魚用（青）・野菜用（緑）のまな板/包丁・トング分離' },
+          { id: 'g4', short: '器具・油',   title: '調理器具消毒・フライヤー管理', desc: '包丁・まな板の次亜塩素酸消毒、揚げ油の劣化・清掃確認' },
+          { id: 'g5', short: 'トイレ清掃', title: 'トイレ清掃・消毒チェック', desc: '営業前・営業中のトイレ消毒とペーパータオル・消毒液補充' },
+          { id: 'g6', short: '健康・手洗', title: '従業員の健康管理・ノロ対策', desc: '下痢・嘔吐・発熱なし、二枚貝取扱い後の手洗い徹底' },
+          { id: 'g7', short: 'グリスト',   title: 'グリストラップ・防虫管理', desc: 'バスケット清掃・排水詰まり確認・害虫痕跡チェック' }
+        ],
+        ccp: [
+          { id: 'c1', short: '①刺身・冷菜', title: '第1G：刺身・たたき・サラダ類', desc: '4〜10℃以下で低温管理、真水での十分な洗浄（腸炎ビブリオ対策）' },
+          { id: 'c2', short: '②焼鳥・揚物', title: '第2G：鶏肉・豚肉・焼鳥・唐揚げ', desc: '鶏肉は中心部まで完全加熱（赤みなし・75℃1分以上・カンピロバクター対策）' },
+          { id: 'c3', short: '③煮込・タレ', title: '第3G：もつ煮・おでん・仕込みタレ', desc: '仕込み後の急冷・冷蔵保管、提供前の再沸騰（ウェルシュ菌対策）' }
+        ]
+      }
+    };
+
+    function createDefaultState() {
+      return {
+        version: 1,
+        store: {
+          name: 'マイ店舗（設定から変更可）',
+          manager: '',
+          tempSlots: 2 // 2: 朝・夜, 1: 1日1回
+        },
+        staff: ['店長', 'キッチン担当', 'ホール担当'],
+        equipments: [
+          { id: 'eq1', name: '縦型冷蔵庫 1号', type: 'fridge', min: 0, max: 10, normal: 4.0 },
+          { id: 'eq2', name: 'コールドテーブル', type: 'fridge', min: 0, max: 10, normal: 5.0 },
+          { id: 'eq3', name: '冷凍ストッカー', type: 'freezer', min: -30, max: -15, normal: -18.0 }
+        ],
+        generalItems: JSON.parse(JSON.stringify(PRESETS.standard.general)),
+        ccpItems: JSON.parse(JSON.stringify(PRESETS.standard.ccp)),
+        logs: {} // 'YYYY-MM-DD': { recorder, closed, temps: { eqId: { am: '4.0', pm: '4.5' } }, general: { g1: 'ok' }, ccp: { c1: 'ok' }, note: '', updatedAt }
+      };
+    }
+
+    let state = loadState();
+    let currentTab = 'daily';
+    let currentDate = getTodayYmd();
+    let currentMonth = currentDate.slice(0, 7);
+
+    // ==========================================
+    // 2. ユーティリティ＆永続化
+    // ==========================================
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getTodayYmd() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function parseYmd(ymd) {
+      const [y, m, d] = ymd.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatYmd(dateObj) {
+      return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
+    }
+
+    function getWeekdayJa(ymd) {
+      const days = ['日', '月', '火', '水', '木', '金', '土'];
+      return days[parseYmd(ymd).getDay()];
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        const def = createDefaultState();
+        return {
+          ...def,
+          ...parsed,
+          store: { ...def.store, ...(parsed.store || {}) },
+          staff: Array.isArray(parsed.staff) ? parsed.staff : def.staff,
+          equipments: Array.isArray(parsed.equipments) ? parsed.equipments : def.equipments,
+          generalItems: Array.isArray(parsed.generalItems) ? parsed.generalItems : def.generalItems,
+          ccpItems: Array.isArray(parsed.ccpItems) ? parsed.ccpItems : def.ccpItems,
+          logs: parsed.logs && typeof parsed.logs === 'object' ? parsed.logs : {}
+        };
+      } catch {
+        return createDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        alert('ブラウザの保存容量上限に達したため保存できませんでした。');
+      }
+      updateHeaderAndKpis();
+    }
+
+    function getOrCreateLog(ymd) {
+      if (!state.logs[ymd]) {
+        state.logs[ymd] = {
+          recorder: state.staff[0] || '',
+          closed: false,
+          temps: {},
+          general: {},
+          ccp: {},
+          note: '',
+          updatedAt: ''
+        };
+      }
+      return state.logs[ymd];
+    }
+
+    function isTempValid(eq, val) {
+      if (val === '' || val === null || val === undefined) return null;
+      const num = parseFloat(val);
+      if (Number.isNaN(num)) return null;
+      return num >= Number(eq.min) && num <= Number(eq.max);
+    }
+
+    function evaluateDayStatus(ymd) {
+      const log = state.logs[ymd];
+      if (!log) return { status: 'empty', alerts: 0, filled: false };
+      if (log.closed) return { status: 'closed', alerts: 0, filled: true };
+
+      let alerts = 0;
+      let hasAnyInput = false;
+
+      for (const eq of state.equipments) {
+        const t = log.temps?.[eq.id] || {};
+        const slots = state.store.tempSlots === 1 ? ['am'] : ['am', 'pm'];
+        for (const s of slots) {
+          if (t[s] !== '' && t[s] !== undefined && t[s] !== null) {
+            hasAnyInput = true;
+            if (isTempValid(eq, t[s]) === false) alerts++;
+          }
+        }
+      }
+      for (const item of state.generalItems) {
+        const v = log.general?.[item.id];
+        if (v) hasAnyInput = true;
+        if (v === 'ng') alerts++;
+      }
+      for (const item of state.ccpItems) {
+        const v = log.ccp?.[item.id];
+        if (v) hasAnyInput = true;
+        if (v === 'ng') alerts++;
+      }
+      if (log.note && log.note.trim()) hasAnyInput = true;
+
+      if (!hasAnyInput) return { status: 'empty', alerts: 0, filled: false };
+      return { status: alerts > 0 ? 'alert' : 'ok', alerts, filled: true };
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    // ==========================================
+    // 3. シリーズナビ＆ヘッダーKPI描画
+    // ==========================================
+    function renderSeriesNav() {
+      const topNav = document.getElementById('topSeriesNav');
+      topNav.innerHTML = SERIES_TOOLS.map(t => {
+        if (t.current) {
+          return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-semibold">${esc(t.name)} (${esc(t.label)})</span>`;
+        }
+        return `<a href="${esc(t.url)}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded hover:bg-slate-700/70 text-slate-300 hover:text-white transition">${esc(t.name)} <span class="text-slate-400">(${esc(t.label)})</span></a>`;
+      }).join('<span class="text-slate-600">/</span>');
+
+      const footerNav = document.getElementById('footerSeriesNav');
+      footerNav.innerHTML = `<span class="font-semibold text-slate-700 mr-1">シリーズ一覧:</span>` + SERIES_TOOLS.map(t => {
+        if (t.current) {
+          return `<span class="px-2.5 py-1 rounded-md bg-slate-800 text-white font-semibold">${esc(t.name)}（現在地）</span>`;
+        }
+        return `<a href="${esc(t.url)}" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition">${esc(t.name)}（${esc(t.label)}）</a>`;
+      }).join('');
+    }
+
+    function updateHeaderAndKpis() {
+      document.getElementById('headerStoreSubtitle').textContent = state.store.name
+        ? `${state.store.name} ｜ HACCP衛生・温度・清掃記録`
+        : 'HACCP衛生・温度・清掃記録ツール';
+
+      // 今月集計
+      const ym = currentDate.slice(0, 7);
+      const [y, m] = ym.split('-').map(Number);
+      const daysInMonth = new Date(y, m, 0).getDate();
+      let recordedDays = 0;
+      let totalAlerts = 0;
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const ymd = `${ym}-${String(d).padStart(2, '0')}`;
+        const ev = evaluateDayStatus(ymd);
+        if (ev.filled) recordedDays++;
+        totalAlerts += ev.alerts;
+      }
+
+      document.getElementById('kpiMonthDays').textContent = `${recordedDays} / ${daysInMonth}日`;
+      const alertEl = document.getElementById('kpiMonthAlerts');
+      alertEl.textContent = `${totalAlerts} 件`;
+      alertEl.className = `text-sm sm:text-base font-bold num ${totalAlerts > 0 ? 'text-rose-300' : 'text-emerald-300'}`;
+
+      const todayEv = evaluateDayStatus(getTodayYmd());
+      const todayEl = document.getElementById('kpiTodayStatus');
+      if (todayEv.status === 'ok') {
+        todayEl.textContent = '記録済（異常なし）';
+        todayEl.className = 'text-sm sm:text-base font-bold text-emerald-300';
+      } else if (todayEv.status === 'alert') {
+        todayEl.textContent = `異常あり (${todayEv.alerts}件)`;
+        todayEl.className = 'text-sm sm:text-base font-bold text-rose-300';
+      } else if (todayEv.status === 'closed') {
+        todayEl.textContent = '定休日';
+        todayEl.className = 'text-sm sm:text-base font-bold text-slate-300';
+      } else {
+        todayEl.textContent = '未入力';
+        todayEl.className = 'text-sm sm:text-base font-bold text-amber-300';
+      }
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ['daily', 'monthly', 'settings'].forEach(t => {
+        const panel = document.getElementById(`tabPanel-${t}`);
+        const btn = document.getElementById(`tabBtn-${t}`);
+        if (t === tab) {
+          panel.classList.remove('hidden');
+          btn.className = 'tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-lg border-t border-x bg-[#F8FAFC] text-slate-800 border-slate-200 transition whitespace-nowrap';
+        } else {
+          panel.classList.add('hidden');
+          btn.className = 'tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-lg border-t border-x bg-slate-700/40 text-slate-200 border-transparent hover:bg-slate-700/70 transition whitespace-nowrap';
+        }
+      });
+
+      if (tab === 'daily') renderDailyView();
+      if (tab === 'monthly') renderMonthlyView();
+      if (tab === 'settings') renderSettingsView();
+    }
+
+    // ==========================================
+    // 4. 日次記録ビューの描画＆操作
+    // ==========================================
+    function shiftDate(delta) {
+      const d = parseYmd(currentDate);
+      d.setDate(d.getDate() + delta);
+      currentDate = formatYmd(d);
+      currentMonth = currentDate.slice(0, 7);
+      renderDailyView();
+      updateHeaderAndKpis();
+    }
+
+    function onDateChange(val) {
+      if (!val) return;
+      currentDate = val;
+      currentMonth = currentDate.slice(0, 7);
+      renderDailyView();
+      updateHeaderAndKpis();
+    }
+
+    function goToday() {
+      currentDate = getTodayYmd();
+      currentMonth = currentDate.slice(0, 7);
+      renderDailyView();
+      updateHeaderAndKpis();
+    }
+
+    function renderDailyView() {
+      document.getElementById('dailyDateInput').value = currentDate;
+      const wd = getWeekdayJa(currentDate);
+      const wdBadge = document.getElementById('dailyWeekdayBadge');
+      wdBadge.textContent = `${wd}曜`;
+      wdBadge.className = `text-xs font-bold px-2 py-1 rounded ${
+        wd === '日' ? 'bg-rose-50 text-rose-700 border border-rose-200' :
+        wd === '土' ? 'bg-sky-50 text-sky-700 border border-sky-200' :
+        'bg-slate-100 text-slate-700'
+      }`;
+
+      const log = state.logs[currentDate] || {
+        recorder: state.staff[0] || '',
+        closed: false,
+        temps: {},
+        general: {},
+        ccp: {},
+        note: ''
+      };
+
+      // 記録者プルダウン
+      const recSel = document.getElementById('dailyRecorderSelect');
+      const staffOptions = [...state.staff];
+      if (log.recorder && !staffOptions.includes(log.recorder)) staffOptions.unshift(log.recorder);
+      recSel.innerHTML = `<option value="">（未選択）</option>` + staffOptions.map(s =>
+        `<option value="${esc(s)}" ${log.recorder === s ? 'selected' : ''}>${esc(s)}</option>`
+      ).join('');
+
+      document.getElementById('dailyClosedCheck').checked = !!log.closed;
+      document.getElementById('closedDayNotice').classList.toggle('hidden', !log.closed);
+      document.getElementById('dailyInputBody').classList.toggle('hidden', !!log.closed);
+
+      if (log.closed) return;
+
+      // 1. 温度機器カード
+      const twoSlots = state.store.tempSlots !== 1;
+      const tempContainer = document.getElementById('tempEquipmentList');
+      tempContainer.innerHTML = state.equipments.map(eq => {
+        const eqTemp = log.temps?.[eq.id] || {};
+        const isFreezer = eq.type === 'freezer';
+        const rangeLabel = `基準: ${eq.min}℃ 〜 ${eq.max}℃`;
+
+        const renderSlot = (slotKey, slotLabel) => {
+          const val = eqTemp[slotKey] ?? '';
+          const valid = isTempValid(eq, val);
+          let badgeHtml = `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 font-semibold">未入力</span>`;
+          let borderClass = 'border-slate-300';
+          if (valid === true) {
+            badgeHtml = `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">適正</span>`;
+            borderClass = 'border-emerald-400 bg-emerald-50/30';
+          } else if (valid === false) {
+            badgeHtml = `<span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-300 font-bold">基準逸脱</span>`;
+            borderClass = 'border-rose-400 bg-rose-50/40';
+          }
+          return `
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold text-slate-600">${slotLabel}</span>
+                ${badgeHtml}
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="stepTemp('${eq.id}', '${slotKey}', -0.5)" class="w-9 h-9 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-bold text-slate-700 text-sm transition shrink-0">−</button>
+                <div class="relative flex-1">
+                  <input type="number" step="0.5" value="${esc(val)}" placeholder="${eq.normal}" onchange="setTempValue('${eq.id}', '${slotKey}', this.value)" class="w-full h-9 pl-3 pr-7 rounded-lg border ${borderClass} text-center font-bold text-sm text-slate-800 num focus:outline-none focus:border-slate-700" />
+                  <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 pointer-events-none">℃</span>
+                </div>
+                <button onclick="stepTemp('${eq.id}', '${slotKey}', 0.5)" class="w-9 h-9 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-bold text-slate-700 text-sm transition shrink-0">＋</button>
+              </div>
+            </div>
+          `;
+        };
+
+        return `
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full ${isFreezer ? 'bg-sky-500' : 'bg-teal-500'}"></span>
+                <span class="font-bold text-sm text-slate-800">${esc(eq.name)}</span>
+              </div>
+              <span class="text-[11px] font-medium text-slate-500 num">${rangeLabel}</span>
+            </div>
+            <div class="grid ${twoSlots ? 'grid-cols-2' : 'grid-cols-1'} gap-3">
+              ${renderSlot('am', twoSlots ? '朝（始業時）' : '計測温度')}
+              ${twoSlots ? renderSlot('pm', '夜（終業時）') : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 2. 一般衛生チェック
+      renderCheckSection('generalCheckList', 'general', state.generalItems, log.general || {});
+      // 3. 重要管理チェック
+      renderCheckSection('ccpCheckList', 'ccp', state.ccpItems, log.ccp || {});
+
+      // 4. メモ
+      document.getElementById('dailyNoteInput').value = log.note || '';
+      document.getElementById('dailySavedHint').textContent = log.updatedAt
+        ? `最終更新：${new Date(log.updatedAt).toLocaleString('ja-JP')}`
+        : '変更は自動でブラウザに保存されます';
+
+      // アラート判定
+      const ev = evaluateDayStatus(currentDate);
+      const alertBanner = document.getElementById('dailyAlertBanner');
+      if (ev.alerts > 0) {
+        alertBanner.classList.remove('hidden');
+        document.getElementById('dailyAlertTitle').textContent = `本日 ${ev.alerts}件 の異常（基準温度逸脱または「否」）が記録されています`;
+      } else {
+        alertBanner.classList.add('hidden');
+      }
+    }
+
+    function renderCheckSection(containerId, groupKey, items, valuesMap) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = items.map((item, idx) => {
+        const val = valuesMap[item.id] || '';
+        const btnBase = 'px-3 py-1.5 rounded-lg text-xs font-bold border transition';
+        return `
+          <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${val === 'ng' ? 'bg-rose-50/50' : ''}">
+            <div class="space-y-0.5">
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-mono font-bold text-slate-400">${String(idx + 1).padStart(2, '0')}</span>
+                <span class="text-sm font-bold text-slate-800">${esc(item.title)}</span>
+              </div>
+              <p class="text-xs text-slate-500 pl-5">${esc(item.desc)}</p>
+            </div>
+            <div class="flex items-center gap-1.5 pl-5 sm:pl-0 shrink-0">
+              <button onclick="setCheckValue('${groupKey}', '${item.id}', 'ok')" class="${btnBase} ${val === 'ok' ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'}">〇 良</button>
+              <button onclick="setCheckValue('${groupKey}', '${item.id}', 'ng')" class="${btnBase} ${val === 'ng' ? 'bg-rose-600 text-white border-rose-600 shadow-xs' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'}">✕ 否</button>
+              <button onclick="setCheckValue('${groupKey}', '${item.id}', 'na')" class="${btnBase} ${val === 'na' ? 'bg-slate-600 text-white border-slate-600 shadow-xs' : 'bg-white text-slate-500 border-slate-300 hover:bg-slate-50'}">ー 対象外</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateDailyMeta(key, value) {
+      const log = getOrCreateLog(currentDate);
+      log[key] = value;
+      log.updatedAt = new Date().toISOString();
+      saveState();
+      if (key === 'note') {
+        document.getElementById('dailySavedHint').textContent = `最終更新：${new Date(log.updatedAt).toLocaleString('ja-JP')}`;
+      }
+    }
+
+    function toggleClosedDay(isClosed) {
+      const log = getOrCreateLog(currentDate);
+      log.closed = isClosed;
+      log.updatedAt = new Date().toISOString();
+      saveState();
+      renderDailyView();
+    }
+
+    function setTempValue(eqId, slotKey, rawVal) {
+      const log = getOrCreateLog(currentDate);
+      if (!log.temps[eqId]) log.temps[eqId] = {};
+      log.temps[eqId][slotKey] = rawVal === '' ? '' : String(parseFloat(rawVal));
+      log.updatedAt = new Date().toISOString();
+      saveState();
+      renderDailyView();
+    }
+
+    function stepTemp(eqId, slotKey, delta) {
+      const eq = state.equipments.find(e => e.id === eqId);
+      if (!eq) return;
+      const log = getOrCreateLog(currentDate);
+      if (!log.temps[eqId]) log.temps[eqId] = {};
+      const current = log.temps[eqId][slotKey];
+      const base = (current === '' || current === undefined) ? Number(eq.normal) : parseFloat(current);
+      const next = Math.round((base + delta) * 10) / 10;
+      log.temps[eqId][slotKey] = String(next);
+      log.updatedAt = new Date().toISOString();
+      saveState();
+      renderDailyView();
+    }
+
+    function fillNormalTemps() {
+      const log = getOrCreateLog(currentDate);
+      const slots = state.store.tempSlots === 1 ? ['am'] : ['am', 'pm'];
+      for (const eq of state.equipments) {
+        if (!log.temps[eq.id]) log.temps[eq.id] = {};
+        for (const s of slots) {
+          log.temps[eq.id][s] = String(eq.normal);
+        }
+      }
+      log.updatedAt = new Date().toISOString();
+      saveState();
+      renderDailyView();
+      showToast('全機器に標準温度を入力しました（実測と異なる箇所は調整してください）');
+    }
+
+    function copyPrevDayTemps() {
+      // 直近で温度記録がある過去日を探す
+      const prevDates = Object.keys(state.logs)
+        .filter(d => d < currentDate && !state.logs[d].closed && state.logs[d].temps && Object.keys(state.logs[d].temps).length > 0)
+        .sort()
+        .reverse();
+      if (prevDates.length === 0) {
+        return showToast('コピー元の前回温度データが見つかりません');
+      }
+      const src = state.logs[prevDates[0]];
+      const log = getOrCreateLog(currentDate);
+      log.temps = JSON.parse(JSON.stringify(src.temps));
+      log.updatedAt = new Date().toISOString();
+      saveState();
+      renderDailyView();
+      showToast(`${prevDates[0]} の温度記録をコピーしました`);
+    }
+
+    function setCheckValue(groupKey, itemId, val) {
+      const log = getOrCreateLog(currentDate);
+      if (!log[groupKey]) log[groupKey] = {};
+      // 同じボタンを再タップで解除
+      log[groupKey][itemId] = log[groupKey][itemId] === val ? '' : val;
+      log.updatedAt = new Date().toISOString();
+      saveState();
+      renderDailyView();
+    }
+
+    function markAllChecks(groupKey, val) {
+      const log = getOrCreateLog(currentDate);
+      if (!log[groupKey]) log[groupKey] = {};
+      const items = groupKey === 'general' ? state.generalItems : state.ccpItems;
+      items.forEach(item => { log[groupKey][item.id] = val; });
+      log.updatedAt = new Date().toISOString();
+      saveState();
+      renderDailyView();
+      showToast(`${groupKey === 'general' ? '一般衛生管理' : '重要管理'}をすべて「〇（良）」にしました`);
+    }
+
+    function appendNoteTemplate(text) {
+      const log = getOrCreateLog(currentDate);
+      log.note = log.note ? `${log.note}\n${text}` : text;
+      log.updatedAt = new Date().toISOString();
+      saveState();
+      document.getElementById('dailyNoteInput').value = log.note;
+      document.getElementById('dailySavedHint').textContent = `最終更新：${new Date(log.updatedAt).toLocaleString('ja-JP')}`;
+    }
+
+    function completeTodayAndNotify() {
+      const log = getOrCreateLog(currentDate);
+      const ev = evaluateDayStatus(currentDate);
+      if (ev.alerts > 0 && (!log.note || !log.note.trim())) {
+        alert('異常（基準逸脱または「否」）が記録されています。保健所提出基準に従い、特記事項・改善措置メモに対処内容を記入してください。');
+        document.getElementById('dailyNoteInput').focus();
+        return;
+      }
+      log.updatedAt = new Date().toISOString();
+      saveState();
+      renderDailyView();
+      showToast(`${currentDate} のHACCP衛生記録を保存しました`);
+    }
+
+    async function copyDailyLineReport() {
+      const log = state.logs[currentDate];
+      const wd = getWeekdayJa(currentDate);
+      const lines = [`【HACCP衛生管理 日報】${currentDate}（${wd}）`, `店舗：${state.store.name || '未設定'}`];
+      if (!log) {
+        lines.push('ステータス：未入力');
+      } else if (log.closed) {
+        lines.push('ステータス：定休日（休業）');
+      } else {
+        lines.push(`記録者：${log.recorder || '未指定'}`);
+        lines.push('■ 温度チェック');
+        state.equipments.forEach(eq => {
+          const t = log.temps?.[eq.id] || {};
+          if (state.store.tempSlots === 1) {
+            lines.push(`・${eq.name}: ${t.am ? t.am + '℃' : '未'}`);
+          } else {
+            lines.push(`・${eq.name}: 朝 ${t.am ? t.am + '℃' : '未'} / 夜 ${t.pm ? t.pm + '℃' : '未'}`);
+          }
+        });
+        const ev = evaluateDayStatus(currentDate);
+        lines.push(`■ 衛生・重要管理チェック：${ev.alerts > 0 ? `異常あり（${ev.alerts}件）` : '異常なし（良好）'}`);
+        if (log.note && log.note.trim()) {
+          lines.push(`■ 特記事項・対処：\n${log.note.trim()}`);
+        }
+      }
+
+      try {
+        await navigator.clipboard.writeText(lines.join('\n'));
+        showToast('LINE共有用の衛生日報をコピーしました');
+      } catch {
+        prompt('以下をコピーしてご使用ください：', lines.join('\n'));
+      }
+    }
+
+    // ==========================================
+    // 5. 月間一覧・A4帳票ビュー
+    // ==========================================
+    function shiftMonth(delta) {
+      const [y, m] = currentMonth.split('-').map(Number);
+      const d = new Date(y, m - 1 + delta, 1);
+      currentMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      renderMonthlyView();
+    }
+
+    function onMonthChange(val) {
+      if (!val) return;
+      currentMonth = val;
+      renderMonthlyView();
+    }
+
+    function jumpToDate(ymd) {
+      currentDate = ymd;
+      currentMonth = ymd.slice(0, 7);
+      switchTab('daily');
+    }
+
+    function renderMonthlyView() {
+      document.getElementById('monthlyPicker').value = currentMonth;
+      const [y, m] = currentMonth.split('-').map(Number);
+      const daysInMonth = new Date(y, m, 0).getDate();
+      const twoSlots = state.store.tempSlots !== 1;
+
+      document.getElementById('reportTitle').textContent = `${y}年${m}月 HACCP衛生管理 実施記録表`;
+      document.getElementById('reportStoreName').textContent = state.store.name || '未設定';
+      document.getElementById('reportManagerName').textContent = state.store.manager || '未設定';
+      document.getElementById('reportTempTimingLabel').textContent = twoSlots ? '上段：朝（始業時） / 下段：夜（終業時）' : '1日1回（始業時）';
+
+      let filledDays = 0;
+      const dayList = [];
+      for (let d = 1; d <= daysInMonth; d++) {
+        const ymd = `${currentMonth}-${String(d).padStart(2, '0')}`;
+        const ev = evaluateDayStatus(ymd);
+        if (ev.filled) filledDays++;
+        dayList.push({ d, ymd, wd: getWeekdayJa(ymd), log: state.logs[ymd] || null });
+      }
+      const rate = Math.round((filledDays / daysInMonth) * 100);
+      document.getElementById('reportCompletionRate').textContent = `${filledDays}/${daysInMonth}日 (${rate}%)`;
+
+      // 日付ヘッダー共通パーツ
+      const dayHeaders = dayList.map(x => {
+        const colorClass = x.wd === '日' ? 'text-rose-600 bg-rose-50/70' : x.wd === '土' ? 'text-sky-700 bg-sky-50/70' : 'bg-slate-100 text-slate-700';
+        return `<th onclick="jumpToDate('${x.ymd}')" class="border border-slate-300 px-0.5 py-1 text-center cursor-pointer hover:bg-slate-200 ${colorClass}" style="width:24px;">
+          <div class="font-bold leading-none num">${x.d}</div>
+          <div class="text-[9px] font-normal mt-0.5">${x.wd}</div>
+        </th>`;
+      }).join('');
+
+      // 表1：温度管理記録表
+      const tempTable = document.getElementById('monthlyTempTable');
+      let tempRows = `<thead><tr>
+        <th class="border border-slate-300 bg-slate-100 text-slate-800 px-2 py-1 text-left" style="width:130px;">機器名（基準℃）</th>
+        ${twoSlots ? `<th class="border border-slate-300 bg-slate-100 text-slate-700 px-1 py-1 text-center" style="width:26px;">時</th>` : ''}
+        ${dayHeaders}
+      </tr></thead><tbody>`;
+
+      state.equipments.forEach(eq => {
+        const slots = twoSlots ? [{ k: 'am', l: '朝' }, { k: 'pm', l: '夜' }] : [{ k: 'am', l: '' }];
+        slots.forEach((slot, sIdx) => {
+          tempRows += `<tr>`;
+          if (sIdx === 0) {
+            tempRows += `<td rowspan="${slots.length}" class="border border-slate-300 px-1.5 py-1 text-left font-semibold text-slate-800 bg-slate-50/60">
+              <div class="leading-tight">${esc(eq.name)}</div>
+              <div class="text-[9px] font-normal text-slate-500 num">${eq.min}〜${eq.max}℃</div>
+            </td>`;
+          }
+          if (twoSlots) {
+            tempRows += `<td class="border border-slate-300 text-center text-[10px] text-slate-600 bg-slate-50/40">${slot.l}</td>`;
+          }
+          dayList.forEach(x => {
+            if (x.log?.closed) {
+              if (sIdx === 0) {
+                tempRows += `<td rowspan="${slots.length}" onclick="jumpToDate('${x.ymd}')" class="border border-slate-300 text-center text-slate-400 bg-slate-100/70 cursor-pointer">休</td>`;
+              }
+              return;
+            }
+            const val = x.log?.temps?.[eq.id]?.[slot.k] ?? '';
+            const valid = isTempValid(eq, val);
+            const cellStyle = valid === false
+              ? 'bg-rose-100 text-rose-700 font-bold'
+              : val !== '' ? 'text-slate-800 font-medium' : 'text-slate-300';
+            tempRows += `<td onclick="jumpToDate('${x.ymd}')" class="border border-slate-300 text-center num cursor-pointer hover:bg-slate-100 ${cellStyle}">${val !== '' ? esc(val) : ''}</td>`;
+          });
+          tempRows += `</tr>`;
+        });
+      });
+      tempRows += `</tbody>`;
+      tempTable.innerHTML = tempRows;
+
+      // 表2：衛生管理・重要管理チェック表
+      const checkTable = document.getElementById('monthlyCheckTable');
+      let checkRows = `<thead><tr>
+        <th class="border border-slate-300 bg-slate-100 text-slate-800 px-2 py-1 text-left" style="width:156px;">チェック項目</th>
+        ${dayHeaders}
+      </tr></thead><tbody>`;
+
+      const appendCheckGroupRows = (groupLabel, groupKey, items) => {
+        checkRows += `<tr><td colspan="${daysInMonth + 1}" class="border border-slate-300 bg-slate-100/80 text-slate-700 font-bold text-left px-2 py-0.5 text-[10px]">${groupLabel}</td></tr>`;
+        items.forEach(item => {
+          checkRows += `<tr>
+            <td class="border border-slate-300 px-1.5 py-1 text-left font-medium text-slate-800 bg-slate-50/50 truncate" title="${esc(item.title)}">${esc(item.short || item.title)}</td>`;
+          dayList.forEach(x => {
+            if (x.log?.closed) {
+              checkRows += `<td onclick="jumpToDate('${x.ymd}')" class="border border-slate-300 text-center text-slate-400 bg-slate-100/70 cursor-pointer">休</td>`;
+              return;
+            }
+            const v = x.log?.[groupKey]?.[item.id] || '';
+            let sym = '';
+            let cls = 'text-slate-300';
+            if (v === 'ok') { sym = '〇'; cls = 'text-emerald-700 font-bold'; }
+            else if (v === 'ng') { sym = '✕'; cls = 'bg-rose-100 text-rose-700 font-bold'; }
+            else if (v === 'na') { sym = 'ー'; cls = 'text-slate-400'; }
+            checkRows += `<td onclick="jumpToDate('${x.ymd}')" class="border border-slate-300 text-center cursor-pointer hover:bg-slate-100 ${cls}">${sym}</td>`;
+          });
+          checkRows += `</tr>`;
+        });
+      };
+
+      appendCheckGroupRows('【一般衛生管理】', 'general', state.generalItems);
+      appendCheckGroupRows('【重要管理（調理温度・加熱・冷却）】', 'ccp', state.ccpItems);
+
+      // 記録者行
+      checkRows += `<tr><td class="border border-slate-300 px-1.5 py-1 text-left font-bold text-slate-700 bg-slate-100/60">記録者（イニシャル/姓）</td>`;
+      dayList.forEach(x => {
+        const rec = x.log?.closed ? '休' : (x.log?.recorder ? x.log.recorder.slice(0, 2) : '');
+        checkRows += `<td onclick="jumpToDate('${x.ymd}')" class="border border-slate-300 text-center text-[9px] text-slate-700 cursor-pointer hover:bg-slate-100">${esc(rec)}</td>`;
+      });
+      checkRows += `</tr></tbody>`;
+      checkTable.innerHTML = checkRows;
+
+      // 表3：特記事項・改善措置一覧
+      const notes = dayList.filter(x => {
+        if (!x.log || x.log.closed) return false;
+        const ev = evaluateDayStatus(x.ymd);
+        return (x.log.note && x.log.note.trim()) || ev.alerts > 0;
+      });
+
+      const notesBox = document.getElementById('monthlyNotesBox');
+      if (notes.length === 0) {
+        notesBox.innerHTML = `<div class="p-3 text-slate-500 text-center bg-slate-50/50">当月の異常発生・特記事項はありません（すべて良好）</div>`;
+      } else {
+        notesBox.innerHTML = `<table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-100 border-b border-slate-300 text-slate-700 text-[11px]">
+              <th class="py-1.5 px-2.5 w-24 border-r border-slate-300">日付</th>
+              <th class="py-1.5 px-2.5 w-24 border-r border-slate-300">記録者</th>
+              <th class="py-1.5 px-2.5">異常内容・改善措置（特記事項）</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            ${notes.map(x => {
+              const ev = evaluateDayStatus(x.ymd);
+              const noteText = x.log.note && x.log.note.trim()
+                ? esc(x.log.note.trim()).replace(/\n/g, '<br>')
+                : '<span class="text-rose-600 font-bold">※異常あり・対処内容未記入（日付をクリックして追記してください）</span>';
+              return `
+                <tr onclick="jumpToDate('${x.ymd}')" class="hover:bg-slate-50 cursor-pointer">
+                  <td class="py-1.5 px-2.5 font-semibold num border-r border-slate-200 whitespace-nowrap">${x.ymd} (${x.wd})</td>
+                  <td class="py-1.5 px-2.5 border-r border-slate-200">${esc(x.log.recorder || '—')}</td>
+                  <td class="py-1.5 px-2.5 leading-relaxed">${ev.alerts > 0 ? `<span class="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 mr-1.5">異常${ev.alerts}件</span>` : ''}${noteText}</td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>`;
+      }
+    }
+
+    function printMonthlyReport() {
+      if (currentTab !== 'monthly') {
+        currentMonth = currentDate.slice(0, 7);
+        switchTab('monthly');
+      } else {
+        renderMonthlyView();
+      }
+      setTimeout(() => window.print(), 150);
+    }
+
+    function exportMonthlyCsv() {
+      const [y, m] = currentMonth.split('-').map(Number);
+      const daysInMonth = new Date(y, m, 0).getDate();
+      const twoSlots = state.store.tempSlots !== 1;
+      const csvEsc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+
+      const headers = ['日付', '曜日', '区分', '記録者'];
+      state.equipments.forEach(eq => {
+        if (twoSlots) {
+          headers.push(`${eq.name}(朝℃)`, `${eq.name}(夜℃)`);
+        } else {
+          headers.push(`${eq.name}(℃)`);
+        }
+      });
+      state.generalItems.forEach(i => headers.push(`一般:${i.short || i.title}`));
+      state.ccpItems.forEach(i => headers.push(`重要:${i.short || i.title}`));
+      headers.push('特記事項・改善措置');
+
+      const rows = [headers.map(csvEsc).join(',')];
+      const symMap = { ok: '〇', ng: '✕', na: 'ー', '': '' };
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const ymd = `${currentMonth}-${String(d).padStart(2, '0')}`;
+        const log = state.logs[ymd];
+        const row = [ymd, getWeekdayJa(ymd), log?.closed ? '定休日' : '営業日', log?.recorder || ''];
+        state.equipments.forEach(eq => {
+          const t = log?.temps?.[eq.id] || {};
+          if (twoSlots) {
+            row.push(log?.closed ? '' : (t.am ?? ''), log?.closed ? '' : (t.pm ?? ''));
+          } else {
+            row.push(log?.closed ? '' : (t.am ?? ''));
+          }
+        });
+        state.generalItems.forEach(i => row.push(log?.closed ? '' : (symMap[log?.general?.[i.id] || ''] || '')));
+        state.ccpItems.forEach(i => row.push(log?.closed ? '' : (symMap[log?.ccp?.[i.id] || ''] || '')));
+        row.push(log?.note || '');
+        rows.push(row.map(csvEsc).join(','));
+      }
+
+      const bom = new Uint8Array([0xEF, 0xBB, 0xBF]);
+      const blob = new Blob([bom, rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `HygieneCraft_HACCP_${currentMonth}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`${currentMonth} のHACCP記録をCSV出力しました`);
+    }
+
+    // ==========================================
+    // 6. 設定・カスタマイズ＆ShiftCraft連携
+    // ==========================================
+    function renderSettingsView() {
+      document.getElementById('setStoreName').value = state.store.name || '';
+      document.getElementById('setManagerName').value = state.store.manager || '';
+      document.getElementById('setTempSlots').value = String(state.store.tempSlots || 2);
+
+      // スタッフチップ
+      const chipEl = document.getElementById('staffChipList');
+      chipEl.innerHTML = state.staff.length
+        ? state.staff.map((name, idx) => `
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700">
+              <span>${esc(name)}</span>
+              <button onclick="removeStaffMember(${idx})" class="text-slate-400 hover:text-rose-600 font-bold" aria-label="削除">&times;</button>
+            </span>
+          `).join('')
+        : '<span class="text-xs text-slate-400">スタッフが未登録です</span>';
+
+      // ShiftCraft検出状況
+      const syncHint = document.getElementById('shiftSyncStatus');
+      try {
+        const scRaw = localStorage.getItem(SHIFTCRAFT_KEY);
+        if (scRaw) {
+          const sc = JSON.parse(scRaw);
+          const count = Array.isArray(sc.staff) ? sc.staff.length : 0;
+          syncHint.innerHTML = `<span class="text-emerald-700 font-semibold">ShiftCraft連携可能：</span> 同一ブラウザ内で ${count} 名のスタッフデータを検出しました。`;
+        } else {
+          syncHint.textContent = 'ShiftCraftのデータは未検出です（手動追加でもそのまま使えます）。';
+        }
+      } catch {
+        syncHint.textContent = 'ShiftCraftデータの参照を待機中。';
+      }
+
+      // 機器一覧テーブル
+      const eqBody = document.getElementById('settingsEquipmentBody');
+      eqBody.innerHTML = state.equipments.map((eq, idx) => `
+        <tr>
+          <td class="py-2 px-3">
+            <input type="text" value="${esc(eq.name)}" onchange="updateEquipment(${idx}, 'name', this.value)" class="w-full px-2.5 py-1.5 rounded border border-slate-300 text-xs font-semibold" />
+          </td>
+          <td class="py-2 px-3">
+            <select onchange="updateEquipment(${idx}, 'type', this.value)" class="w-full px-2 py-1.5 rounded border border-slate-300 text-xs bg-white">
+              <option value="fridge" ${eq.type === 'fridge' ? 'selected' : ''}>冷蔵</option>
+              <option value="freezer" ${eq.type === 'freezer' ? 'selected' : ''}>冷凍</option>
+            </select>
+          </td>
+          <td class="py-2 px-3">
+            <input type="number" step="0.5" value="${eq.min}" onchange="updateEquipment(${idx}, 'min', Number(this.value))" class="w-full px-2 py-1.5 rounded border border-slate-300 text-xs num" />
+          </td>
+          <td class="py-2 px-3">
+            <input type="number" step="0.5" value="${eq.max}" onchange="updateEquipment(${idx}, 'max', Number(this.value))" class="w-full px-2 py-1.5 rounded border border-slate-300 text-xs num" />
+          </td>
+          <td class="py-2 px-3">
+            <input type="number" step="0.5" value="${eq.normal}" onchange="updateEquipment(${idx}, 'normal', Number(this.value))" class="w-full px-2 py-1.5 rounded border border-slate-300 text-xs num" />
+          </td>
+          <td class="py-2 px-3 text-center">
+            <button onclick="removeEquipment(${idx})" class="text-xs text-slate-400 hover:text-rose-600 font-semibold">削除</button>
+          </td>
+        </tr>
+      `).join('');
+
+      // チェック項目設定
+      renderChecklistSettings('settingsGeneralList', 'generalItems');
+      renderChecklistSettings('settingsCcpList', 'ccpItems');
+    }
+
+    function renderChecklistSettings(containerId, listKey) {
+      const list = state[listKey];
+      document.getElementById(containerId).innerHTML = list.map((item, idx) => `
+        <div class="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2">
+          <div class="flex items-center gap-2">
+            <input type="text" value="${esc(item.short || '')}" placeholder="帳票略称" onchange="updateCheckItem('${listKey}', ${idx}, 'short', this.value)" class="w-24 px-2 py-1 rounded border border-slate-300 text-[11px] font-semibold bg-white" title="月間帳票に表示する短い名称" />
+            <input type="text" value="${esc(item.title)}" placeholder="項目タイトル" onchange="updateCheckItem('${listKey}', ${idx}, 'title', this.value)" class="flex-1 px-2.5 py-1 rounded border border-slate-300 text-xs font-semibold bg-white" />
+            <button onclick="removeCheckItem('${listKey}', ${idx})" class="text-xs text-slate-400 hover:text-rose-600 font-bold px-1">&times;</button>
+          </div>
+          <input type="text" value="${esc(item.desc || '')}" placeholder="確認基準・具体的なチェック内容" onchange="updateCheckItem('${listKey}', ${idx}, 'desc', this.value)" class="w-full px-2.5 py-1 rounded border border-slate-200 text-[11px] text-slate-600 bg-white" />
+        </div>
+      `).join('');
+    }
+
+    function saveStoreSettings() {
+      state.store.name = document.getElementById('setStoreName').value.trim();
+      state.store.manager = document.getElementById('setManagerName').value.trim();
+      state.store.tempSlots = Number(document.getElementById('setTempSlots').value) || 2;
+      saveState();
+    }
+
+    function addStaffMember() {
+      const input = document.getElementById('newStaffNameInput');
+      const name = input.value.trim();
+      if (!name) return;
+      if (!state.staff.includes(name)) {
+        state.staff.push(name);
+        saveState();
+      }
+      input.value = '';
+      renderSettingsView();
+    }
+
+    function removeStaffMember(idx) {
+      state.staff.splice(idx, 1);
+      saveState();
+      renderSettingsView();
+    }
+
+    function importStaffFromShiftCraft() {
+      try {
+        const raw = localStorage.getItem(SHIFTCRAFT_KEY);
+        if (!raw) {
+          return alert('同じブラウザ内に ShiftCraft のデータが見つかりませんでした。先に ShiftCraft でスタッフを登録・保存してください。');
+        }
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.staff) || parsed.staff.length === 0) {
+          return alert('ShiftCraft 側に登録されているスタッフが見つかりませんでした。');
+        }
+        let added = 0;
+        parsed.staff.forEach(s => {
+          const name = (typeof s === 'string' ? s : s?.name || '').trim();
+          if (name && !state.staff.includes(name)) {
+            state.staff.push(name);
+            added++;
+          }
+        });
+        saveState();
+        renderSettingsView();
+        showToast(added > 0 ? `ShiftCraftから ${added} 名のスタッフを取り込みました` : 'すでに全員登録済みです');
+      } catch {
+        alert('ShiftCraft データの読み込みに失敗しました。');
+      }
+    }
+
+    function addEquipment() {
+      state.equipments.push({
+        id: 'eq_' + Date.now(),
+        name: `冷蔵庫 ${state.equipments.length + 1}`,
+        type: 'fridge',
+        min: 0,
+        max: 10,
+        normal: 4.0
+      });
+      saveState();
+      renderSettingsView();
+    }
+
+    function updateEquipment(idx, field, value) {
+      if (!state.equipments[idx]) return;
+      state.equipments[idx][field] = value;
+      if (field === 'type') {
+        if (value === 'freezer') {
+          state.equipments[idx].min = -30;
+          state.equipments[idx].max = -15;
+          state.equipments[idx].normal = -18.0;
+        } else {
+          state.equipments[idx].min = 0;
+          state.equipments[idx].max = 10;
+          state.equipments[idx].normal = 4.0;
+        }
+        renderSettingsView();
+      }
+      saveState();
+    }
+
+    function removeEquipment(idx) {
+      if (state.equipments.length <= 1) return alert('機器は最低1台必要です。');
+      if (!confirm('この機器を削除しますか？（過去の記録表示からも非表示になります）')) return;
+      state.equipments.splice(idx, 1);
+      saveState();
+      renderSettingsView();
+    }
+
+    function addCheckItem(group) {
+      const key = group === 'general' ? 'generalItems' : 'ccpItems';
+      state[key].push({
+        id: `${group}_${Date.now()}`,
+        short: '新規項目',
+        title: '新しいチェック項目',
+        desc: '確認基準を入力してください'
+      });
+      saveState();
+      renderSettingsView();
+    }
+
+    function updateCheckItem(listKey, idx, field, value) {
+      if (!state[listKey][idx]) return;
+      state[listKey][idx][field] = value;
+      saveState();
+    }
+
+    function removeCheckItem(listKey, idx) {
+      if (state[listKey].length <= 1) return alert('最低1項目は必要です。');
+      state[listKey].splice(idx, 1);
+      saveState();
+      renderSettingsView();
+    }
+
+    function applyPreset(presetKey) {
+      if (!confirm('一般衛生管理と重要管理のチェック項目を、選択した業態プリセットへ置き換えますか？（過去の温度記録は保持されます）')) return;
+      state.generalItems = JSON.parse(JSON.stringify(PRESETS[presetKey].general));
+      state.ccpItems = JSON.parse(JSON.stringify(PRESETS[presetKey].ccp));
+      saveState();
+      renderSettingsView();
+      showToast('業態プリセットを適用しました');
+    }
+
+    // ==========================================
+    // 7. 個別JSON入出力・サンプルデータ・初期化
+    // ==========================================
+    function exportSingleJson() {
+      const now = new Date();
+      const ymd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `hygienecraft_backup_${ymd}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('HygieneCraftのバックアップを保存しました');
+    }
+
+    function importSingleJson(event) {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed.equipments || !parsed.logs) {
+            return alert('HygieneCraftのバックアップファイル形式ではありません。');
+          }
+          if (!confirm('現在のHygieneCraftデータを読み込んだファイルで上書きしますか？')) return;
+          state = { ...createDefaultState(), ...parsed };
+          saveState();
+          renderSettingsView();
+          showToast('バックアップから復元しました');
+        } catch {
+          alert('JSONファイルの読み込みに失敗しました。');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function loadDemoData() {
+      if (!confirm('今日を含む直近7日間のサンプル衛生記録を投入しますか？（該当日の既存データは上書きされます）')) return;
+      const today = parseYmd(getTodayYmd());
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        const ymd = formatYmd(d);
+        if (d.getDay() === 3 && i > 0) {
+          state.logs[ymd] = { recorder: '', closed: true, temps: {}, general: {}, ccp: {}, note: '', updatedAt: new Date().toISOString() };
+          continue;
+        }
+        const temps = {};
+        state.equipments.forEach((eq, idx) => {
+          const jitterAm = ((i + idx) % 3 - 1) * 0.5;
+          const jitterPm = ((i + idx + 1) % 3 - 1) * 0.5;
+          // 2日前の1台だけ異常値サンプルを入れる
+          const abnormal = (i === 2 && idx === 0);
+          temps[eq.id] = {
+            am: String(abnormal ? Number(eq.max) + 1.5 : Number(eq.normal) + jitterAm),
+            pm: String(Number(eq.normal) + jitterPm)
+          };
+        });
+        const general = {};
+        state.generalItems.forEach(item => general[item.id] = 'ok');
+        const ccp = {};
+        state.ccpItems.forEach(item => ccp[item.id] = 'ok');
+
+        state.logs[ymd] = {
+          recorder: state.staff[i % Math.max(1, state.staff.length)] || '店長',
+          closed: false,
+          temps,
+          general,
+          ccp,
+          note: i === 2 ? '納品搬入時の扉開閉により朝のみ基準超え。1時間後に再計測し4.5℃へ復帰を確認。食材異常なし。' : '',
+          updatedAt: new Date().toISOString()
+        };
+      }
+      saveState();
+      switchTab('monthly');
+      showToast('直近7日間のサンプル記録を投入しました（月間帳票を確認できます）');
+    }
+
+    function resetAllData() {
+      if (!confirm('HygieneCraftのすべての記録・設定を初期化しますか？この操作は元に戻せません。')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      state = createDefaultState();
+      saveState();
+      renderSettingsView();
+      showToast('データを初期化しました');
+    }
+
+    // 初期化実行
+    renderSeriesNav();
+    updateHeaderAndKpis();
+    switchTab('daily');
+  </script>
+</body>
+</html>
